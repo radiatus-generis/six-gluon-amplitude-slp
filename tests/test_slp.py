@@ -5,6 +5,7 @@ from __future__ import annotations
 import copy
 import json
 import unittest
+from fractions import Fraction
 from pathlib import Path
 
 from src.check import VerificationError, verify_submission, verify_tier
@@ -16,6 +17,7 @@ from src.oracle import (
     eval_nmhv_125,
     eval_tier1_mhv,
 )
+from src.slp import evaluate_slp
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -86,6 +88,14 @@ class TestKinematicsAndOracle(unittest.TestCase):
                     kin_rev.lambdas, kin_rev.tilde_lambdas, (1, 1, 1, -1, -1, -1), p
                 ),
             )
+            # Dihedral reflection (1,2,3,4,5,6) -> (2,1,6,5,4,3) relates {1,2,4} and {1,2,5}
+            perm_refl = [1, 0, 5, 4, 3, 2]
+            kin_dihedral = type(kin)(
+                [kin.lambdas[idx] for idx in perm_refl],
+                [kin.tilde_lambdas[idx] for idx in perm_refl],
+                p,
+            )
+            self.assertEqual(eval_nmhv_125(kin), eval_nmhv_124(kin_dihedral))
 
     def test_two_channel_bcfw_equivalence_spurious_pole_cancellation(self) -> None:
         """Compare independent BCFW shift channels [1,2>-shift vs [3,4>-shift vs closed-form."""
@@ -124,6 +134,155 @@ class TestVerifierAndSubmissions(unittest.TestCase):
                 rep_chal["tiers"][tid]["num_mul_div"],
                 rep_base["tiers"][tid]["num_mul_div"],
             )
+
+        # Fresh withheld-seed check
+        rep_withheld = verify_submission(challenger, points_per_prime=8, start_seed=10000)
+        self.assertEqual(rep_withheld["status"], "PASS")
+
+    def test_three_way_agreement_bcfw_closed_form_and_slps(self) -> None:
+        """Verify 3-way agreement: general recursive BCFW == closed-form == baseline SLP == challenger SLP."""
+        baseline = json.loads((ROOT / "baselines_submission.json").read_text(encoding="utf-8"))
+        challenger = json.loads((ROOT / "challenger_submission.json").read_text(encoding="utf-8"))
+
+        for p in PRIMES:
+            for seed in range(3):
+                kin = sample_kinematics(p, seed)
+                env = kin.to_primitives()
+
+                # Tier 1: MHV (1-,2-,3+,4+,5+,6+)
+                mhv_cf = eval_tier1_mhv(kin)
+                mhv_bcfw = eval_bcfw_general(
+                    kin.lambdas, kin.tilde_lambdas, (-1, -1, 1, 1, 1, 1), p
+                )
+                mhv_base = evaluate_slp(baseline["submissions"]["tier1_mhv_single"], env, p)[0]
+                mhv_chal = evaluate_slp(challenger["submissions"]["tier1_mhv_single"], env, p)[0]
+                self.assertEqual(mhv_cf, mhv_bcfw)
+                self.assertEqual(mhv_cf, mhv_base)
+                self.assertEqual(mhv_cf, mhv_chal)
+
+                # Tier 2: NMHV {1,2,3}
+                nmhv123_cf = eval_nmhv_123(kin)
+                nmhv123_bcfw = eval_bcfw_general(
+                    kin.lambdas, kin.tilde_lambdas, (-1, -1, -1, 1, 1, 1), p
+                )
+                nmhv123_base = evaluate_slp(baseline["submissions"]["tier2_nmhv_split"], env, p)[0]
+                nmhv123_chal = evaluate_slp(challenger["submissions"]["tier2_nmhv_split"], env, p)[0]
+                self.assertEqual(nmhv123_cf, nmhv123_bcfw)
+                self.assertEqual(nmhv123_cf, nmhv123_base)
+                self.assertEqual(nmhv123_cf, nmhv123_chal)
+
+                # Tier 3: NMHV {1,2,3}, {1,2,4}, {1,2,5}
+                t3_cf = (nmhv123_cf, eval_nmhv_124(kin), eval_nmhv_125(kin))
+                t3_bcfw = (
+                    nmhv123_bcfw,
+                    eval_bcfw_general(kin.lambdas, kin.tilde_lambdas, (-1, -1, 1, -1, 1, 1), p),
+                    eval_bcfw_general(kin.lambdas, kin.tilde_lambdas, (-1, -1, 1, 1, -1, 1), p),
+                )
+                t3_base = tuple(evaluate_slp(baseline["submissions"]["tier3_nmhv_all_sectors"], env, p))
+                t3_chal = tuple(evaluate_slp(challenger["submissions"]["tier3_nmhv_all_sectors"], env, p))
+                self.assertEqual(t3_cf, t3_bcfw)
+                self.assertEqual(t3_cf, t3_base)
+                self.assertEqual(t3_cf, t3_chal)
+
+    def test_collinear_factorization_1_parallel_2(self) -> None:
+        """Verify near-collinear (1 || 2) factorization over Q on baseline and challenger SLPs."""
+        def eval_slp_rational(slp: dict, env: dict[str, Fraction]) -> list[Fraction]:
+            vals: list[Fraction] = []
+            for node in slp["nodes"]:
+                op = node["op"]
+                if op == "input":
+                    vals.append(env[node["name"]])
+                elif op == "const":
+                    vals.append(Fraction(node["value"]))
+                elif op == "neg":
+                    vals.append(-vals[node["args"][0]])
+                elif op == "add":
+                    vals.append(vals[node["args"][0]] + vals[node["args"][1]])
+                elif op == "sub":
+                    vals.append(vals[node["args"][0]] - vals[node["args"][1]])
+                elif op == "mul":
+                    vals.append(vals[node["args"][0]] * vals[node["args"][1]])
+                elif op == "div":
+                    vals.append(vals[node["args"][0]] / vals[node["args"][1]])
+            return [vals[i] for i in slp["outputs"]]
+
+        def br(u: tuple[Fraction, Fraction], v: tuple[Fraction, Fraction]) -> Fraction:
+            return u[0] * v[1] - u[1] * v[0]
+
+        # Build a 5-point momentum-conserving configuration (P, 3, 4, 5, 6) over Q
+        lam_P = (Fraction(2), Fraction(1))
+        lam_3 = (Fraction(1), Fraction(3))
+        lam_4 = (Fraction(4), Fraction(1))
+        lam_5 = (Fraction(1), Fraction(2))
+        lam_6 = (Fraction(3), Fraction(5))
+        ang56 = br(lam_5, lam_6)
+
+        tlam_P = (Fraction(1), Fraction(2))
+        tlam_3 = (Fraction(2), Fraction(1))
+        tlam_4 = (Fraction(3), Fraction(4))
+
+        lams_5pt = [lam_P, lam_3, lam_4]
+        tlams_5pt_first3 = [tlam_P, tlam_3, tlam_4]
+        tlam_5_0 = tuple(
+            sum(br(lam_6, lams_5pt[i]) * tlams_5pt_first3[i][db] for i in range(3)) / ang56
+            for db in (0, 1)
+        )
+        tlam_6_0 = tuple(
+            -sum(br(lam_5, lams_5pt[i]) * tlams_5pt_first3[i][db] for i in range(3)) / ang56
+            for db in (0, 1)
+        )
+
+        # Split P -> 1 + 2 in anti-holomorphic collinear limit [1 2] = O(eps)
+        b1, b2 = Fraction(1, 3), Fraction(2, 3)
+        lam_1 = (Fraction(1), Fraction(0))
+        lam_2 = ((lam_P[0] - b1 * lam_1[0]) / b2, (lam_P[1] - b1 * lam_1[1]) / b2)
+        t_eta = (Fraction(1), Fraction(-1))
+        eps = Fraction(1, 10**8)
+
+        tlam_1 = (b1 * tlam_P[0], b1 * tlam_P[1])
+        tlam_2 = (b2 * tlam_P[0] + eps * t_eta[0], b2 * tlam_P[1] + eps * t_eta[1])
+        tlam_5 = (
+            tlam_5_0[0] + eps * br(lam_6, lam_2) / ang56 * t_eta[0],
+            tlam_5_0[1] + eps * br(lam_6, lam_2) / ang56 * t_eta[1],
+        )
+        tlam_6 = (
+            tlam_6_0[0] - eps * br(lam_5, lam_2) / ang56 * t_eta[0],
+            tlam_6_0[1] - eps * br(lam_5, lam_2) / ang56 * t_eta[1],
+        )
+
+        lams6 = [lam_1, lam_2, lam_3, lam_4, lam_5, lam_6]
+        tlams6 = [tlam_1, tlam_2, tlam_3, tlam_4, tlam_5, tlam_6]
+
+        # Verify exact 6-point momentum conservation over Q
+        for a in (0, 1):
+            for db in (0, 1):
+                self.assertEqual(sum(lams6[i][a] * tlams6[i][db] for i in range(6)), 0)
+
+        env_q: dict[str, Fraction] = {}
+        for i in range(1, 6):
+            for j in range(i + 1, 7):
+                env_q[f"ang_{i}_{j}"] = br(lams6[i - 1], lams6[j - 1])
+                env_q[f"sq_{i}_{j}"] = br(tlams6[i - 1], tlams6[j - 1])
+
+        sq12 = env_q["sq_1_2"]
+        # 5-point MHV amplitude A_5(P-, 3-, 4+, 5+, 6+)
+        a5_mhv = (br(lam_P, lam_3) ** 4) / (
+            br(lam_P, lam_3) * br(lam_3, lam_4) * br(lam_4, lam_5) * ang56 * br(lam_6, lam_P)
+        )
+        expected_residue = -a5_mhv / (b1 * b2)
+
+        baseline = json.loads((ROOT / "baselines_submission.json").read_text(encoding="utf-8"))
+        challenger = json.loads((ROOT / "challenger_submission.json").read_text(encoding="utf-8"))
+
+        for sub in (baseline, challenger):
+            mhv_val = eval_slp_rational(sub["submissions"]["tier1_mhv_single"], env_q)[0]
+            self.assertLess(abs(sq12 * mhv_val), Fraction(1, 10**6))
+
+            nmhv_val = eval_slp_rational(sub["submissions"]["tier2_nmhv_split"], env_q)[0]
+            self.assertLess(abs(sq12 * nmhv_val - expected_residue), Fraction(1, 10**6))
+
+            t3_val = eval_slp_rational(sub["submissions"]["tier3_nmhv_all_sectors"], env_q)[0]
+            self.assertLess(abs(sq12 * t3_val - expected_residue), Fraction(1, 10**6))
 
     def test_verifier_rejects_subtly_wrong_slps(self) -> None:
         challenger = json.loads((ROOT / "challenger_submission.json").read_text(encoding="utf-8"))

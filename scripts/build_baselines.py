@@ -265,7 +265,10 @@ def main() -> None:
             },
             {
                 "tier_id": "tier3_nmhv_all_sectors",
-                "title": "Joint Evaluation of All Three Inequivalent Six-Gluon NMHV Sectors",
+                "title": (
+                    "Joint Evaluation of Three Cyclic-Inequivalent Six-Gluon NMHV Sectors "
+                    "({1,2,3}, {1,2,4}, {1,2,5}; {1,2,4}/{1,2,5} dihedral-reflection conjugates, {1,3,5} deferred to v2)"
+                ),
                 "helicities": [
                     [-1, -1, -1, 1, 1, 1],
                     [-1, -1, 1, -1, 1, 1],

@@ -1,4 +1,11 @@
-"""Deterministic verifier for six-gluon-amplitude-slp-v1 submissions."""
+"""Deterministic verifier for six-gluon-amplitude-slp-v1 submissions.
+
+Checks DAG acyclicity, opcode/operand bounds, finite-field division safety, and
+exact finite-field agreement against the F_p oracle across deterministic kinematic
+points over three large primes (p_1 = 2^61-1, p_2 = 2^31-1, p_3 = 2^31-19) on the
+exact 6-particle momentum-conservation variety (multi-prime finite-field agreement
+rather than a formal symbolic denominator-cleared identity proof).
+"""
 
 from __future__ import annotations
 
@@ -30,8 +37,9 @@ def verify_tier(
     slp: Dict[str, Any],
     points_per_prime: int = DEFAULT_POINTS_PER_PRIME,
     primes: Tuple[int, ...] = PRIMES,
+    start_seed: int = 0,
 ) -> Dict[str, Any]:
-    """Verify a single tier's SLP against the exact F_p oracle and return metrics."""
+    """Verify a single tier's SLP against exact F_p oracle agreement and return metrics."""
     if tier_id not in ORACLE_BY_TIER:
         raise VerificationError(f"Unknown tier_id: {tier_id!r}")
 
@@ -46,7 +54,7 @@ def verify_tier(
 
     for p in primes:
         valid_for_p = 0
-        seed = 0
+        seed = start_seed
         while valid_for_p < points_per_prime:
             kin = sample_kinematics(p, seed)
             seed += 1
@@ -85,6 +93,7 @@ def verify_submission(
     submission: Dict[str, Any],
     points_per_prime: int = DEFAULT_POINTS_PER_PRIME,
     primes: Tuple[int, ...] = PRIMES,
+    start_seed: int = 0,
 ) -> Dict[str, Any]:
     """Verify all tiers in a submission dictionary."""
     if not isinstance(submission, dict):
@@ -105,7 +114,13 @@ def verify_submission(
     total_mul_div = 0
     total_add_sub = 0
     for tier_id in EXPECTED_OUTPUTS:
-        res = verify_tier(tier_id, subs[tier_id], points_per_prime=points_per_prime, primes=primes)
+        res = verify_tier(
+            tier_id,
+            subs[tier_id],
+            points_per_prime=points_per_prime,
+            primes=primes,
+            start_seed=start_seed,
+        )
         results[tier_id] = res
         total_mul_div += res["num_mul_div"]
         total_add_sub += res["num_add_sub"]
@@ -128,11 +143,17 @@ def main(argv: List[str] | None = None) -> int:
         default=DEFAULT_POINTS_PER_PRIME,
         help=f"Valid F_p points per prime (default: {DEFAULT_POINTS_PER_PRIME})",
     )
+    parser.add_argument(
+        "--seed",
+        type=int,
+        default=0,
+        help="Starting kinematic seed (default: 0; use a non-zero seed for fresh withheld-seed checks)",
+    )
     args = parser.parse_args(argv)
 
     try:
         data = json.loads(args.submission_path.read_text(encoding="utf-8"))
-        report = verify_submission(data, points_per_prime=args.points)
+        report = verify_submission(data, points_per_prime=args.points, start_seed=args.seed)
     except (OSError, json.JSONDecodeError, VerificationError) as exc:
         print(f"FAIL: {exc}", file=sys.stderr)
         return 1
