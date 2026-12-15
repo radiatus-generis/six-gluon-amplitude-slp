@@ -209,6 +209,21 @@ def _extract_fraction(
     return 1, Counter([idx]), Counter()
 
 
+def _balanced_mul_tree(b: OptBuilder, items: List[int]) -> int:
+    """Combine a non-empty list of node indices using a balanced binary mul tree."""
+    assert len(items) >= 1
+    cur = list(items)
+    while len(cur) > 1:
+        nxt: List[int] = []
+        for i in range(0, len(cur), 2):
+            if i + 1 < len(cur):
+                nxt.append(b.mul(cur[i], cur[i + 1]))
+            else:
+                nxt.append(cur[i])
+        cur = nxt
+    return cur[0]
+
+
 def _emit_product(b: OptBuilder, factors: Counter[int]) -> int:
     if not factors:
         return b.const(1)
@@ -229,10 +244,7 @@ def _emit_product(b: OptBuilder, factors: Counter[int]) -> int:
             for _ in range(cnt - 1):
                 acc = b.mul(acc, k)
             reduced.append(acc)
-    acc = reduced[0]
-    for r in reduced[1:]:
-        acc = b.mul(acc, r)
-    return acc
+    return _balanced_mul_tree(b, reduced)
 
 
 def _detect_s3(nodes: List[Dict[str, Any]], idx: int) -> Optional[Tuple[int, int, int]]:
@@ -452,7 +464,70 @@ def optimize_slp_generic(slp: Dict[str, Any]) -> Dict[str, Any]:
             remap2[idx] = res if s == 1 else b2.neg(res)
 
     outs2 = [remap2[o] for o in outs1]
-    return _dce(b2.nodes, outs2)
+    return eliminate_reciprocals(_dce(b2.nodes, outs2))
+
+
+def eliminate_reciprocals(slp: Dict[str, Any]) -> Dict[str, Any]:
+    """Eliminate any 1/d or -1/d reciprocal node whose consumers are all mul (or single-use),
+    replacing mul(x, 1/d) with direct div(x, d) to save mul/div ops and depth.
+    """
+    nodes = slp["nodes"]
+    outputs = slp["outputs"]
+    n = len(nodes)
+    consumers: List[List[int]] = [[] for _ in range(n)]
+    for idx, node in enumerate(nodes):
+        for a in node.get("args", []):
+            consumers[a].append(idx)
+
+    # Identify reciprocal nodes r = div(const(+-1), d) that are not direct outputs
+    # and whose consumers are all mul nodes.
+    out_set = set(outputs)
+    recip_info: Dict[int, Tuple[int, int]] = {}  # r_idx -> (sign, d_idx)
+    for idx, node in enumerate(nodes):
+        if idx in out_set or node["op"] != "div":
+            continue
+        num_idx, den_idx = node["args"]
+        num_node = nodes[num_idx]
+        if num_node["op"] == "const" and num_node["value"] in (1, -1):
+            cons = consumers[idx]
+            if cons and all(nodes[c]["op"] == "mul" for c in cons):
+                recip_info[idx] = (num_node["value"], den_idx)
+
+    if not recip_info:
+        return slp
+
+    b = OptBuilder()
+    remap: List[int] = [0] * n
+    for idx, node in enumerate(nodes):
+        if idx in recip_info:
+            continue
+        op = node["op"]
+        if op == "input":
+            remap[idx] = b.input(node["name"])
+        elif op == "const":
+            remap[idx] = b.const(node["value"])
+        elif op == "neg":
+            remap[idx] = b.neg(remap[node["args"][0]])
+        elif op == "add":
+            remap[idx] = b.add(remap[node["args"][0]], remap[node["args"][1]])
+        elif op == "sub":
+            remap[idx] = b.sub(remap[node["args"][0]], remap[node["args"][1]])
+        elif op == "div":
+            remap[idx] = b.div(remap[node["args"][0]], remap[node["args"][1]])
+        elif op == "mul":
+            a, c = node["args"]
+            if a in recip_info and c not in recip_info:
+                sgn, d_idx = recip_info[a]
+                q = b.div(remap[c], remap[d_idx])
+                remap[idx] = q if sgn == 1 else b.neg(q)
+            elif c in recip_info and a not in recip_info:
+                sgn, d_idx = recip_info[c]
+                q = b.div(remap[a], remap[d_idx])
+                remap[idx] = q if sgn == 1 else b.neg(q)
+            else:
+                remap[idx] = b.mul(remap[a], remap[c])
+
+    return _dce(b.nodes, [remap[o] for o in outputs])
 
 
 class _SpinorHelpers:
@@ -509,47 +584,58 @@ class _SpinorHelpers:
         x2 = self.b.mul(x, x)
         return self.b.mul(x2, x2)
 
+    def prod(self, items: List[int]) -> int:
+        return _balanced_mul_tree(self.b, items)
 
-def _build_tier2_2term_slp(
+
+def _build_tier1_135_slp(
     perm: Tuple[int, ...], conj: bool, common_den: bool
 ) -> Dict[str, Any]:
-    """Build SLP for a dihedral symmetry of the 2-term BCFW formula for A_6(1-,2-,3-,4+,5+,6+)."""
+    """Build SLP for a dihedral symmetry of the Z_3-symmetric 3-term formula for {1,3,5}."""
     b = OptBuilder()
     sh = _SpinorHelpers(b, conj=conj)
-    a, bb, c, d, e, f = perm
+    p1, p2, p3, p4, p5, p6 = perm
 
-    b_1_23_4 = sh.bpk(a, (bb, c), d)
-    b_5_34_2 = sh.bpk(e, (c, d), bb)
-    s234 = sh.s3(bb, c, d)
-    b_3_45_6 = sh.bpk(c, (d, e), f)
-    s345 = sh.s3(c, d, e)
+    b_1_23_4 = sh.bpk(p1, (p2, p3), p4)
+    b_3_12_6 = sh.bpk(p3, (p1, p2), p6)
+    b_5_34_2 = sh.bpk(p5, (p3, p4), p2)
 
-    n1 = sh.pow3(b_1_23_4)
-    n2 = sh.pow3(b_3_45_6)
-    d1_rest = b.mul(
-        b.mul(s234, sh.sq(bb, c)),
-        b.mul(sh.sq(c, d), b.mul(sh.ang(e, f), sh.ang(f, a))),
-    )
-    d2_rest = b.mul(
-        b.mul(s345, sh.ang(c, d)),
-        b.mul(sh.ang(d, e), b.mul(sh.sq(f, a), sh.sq(a, bb))),
-    )
+    s123 = sh.s3(p1, p2, p3)
+    s345 = sh.s3(p3, p4, p5)
+    s561 = sh.s3(p5, p6, p1)
+
+    n1 = sh.pow4(b.mul(sh.ang(p1, p3), sh.sq(p4, p6)))
+    n2 = sh.pow4(b.mul(sh.ang(p3, p5), sh.sq(p6, p2)))
+    n3 = sh.pow4(b.mul(sh.ang(p5, p1), sh.sq(p2, p4)))
+
+    d1_core = sh.prod([s123, sh.ang(p1, p2), sh.ang(p2, p3), sh.sq(p4, p5), sh.sq(p5, p6)])
+    d2_core = sh.prod([s345, sh.ang(p3, p4), sh.ang(p4, p5), sh.sq(p6, p1), sh.sq(p1, p2)])
+    d3_core = sh.prod([s561, sh.ang(p5, p6), sh.ang(p6, p1), sh.sq(p2, p3), sh.sq(p3, p4)])
 
     if common_den:
-        num = b.add(b.mul(n1, d2_rest), b.mul(n2, d1_rest))
-        den = b.mul(b_5_34_2, b.mul(d1_rest, d2_rest))
-        out = b.div(num, den)
+        # Factor out G = b_1_23_4 * b_3_12_6 * b_5_34_2
+        t1 = b.div(b.mul(n1, b_5_34_2), d1_core)
+        t2 = b.div(b.mul(n2, b_1_23_4), b.neg(d2_core))
+        t3 = b.div(b.mul(n3, b_3_12_6), d3_core)
+        g = sh.prod([b_1_23_4, b_3_12_6, b_5_34_2])
+        out = b.div(b.add(b.add(t1, t2), t3), g)
     else:
-        out = b.div(b.add(b.div(n1, d1_rest), b.div(n2, d2_rest)), b_5_34_2)
-    return _dce(b.nodes, [out])
+        d1 = sh.prod([d1_core, b_1_23_4, b_3_12_6])
+        d2 = sh.prod([d2_core, b.neg(b_3_12_6), b_5_34_2])
+        d3 = sh.prod([d3_core, b.neg(b_5_34_2), b.neg(b_1_23_4)])
+        t1 = b.div(n1, d1)
+        t2 = b.div(n2, d2)
+        t3 = b.div(n3, d3)
+        out = b.add(b.add(t1, t2), t3)
+
+    return eliminate_reciprocals(_dce(b.nodes, [out]))
 
 
-def synthesize_r_invariant_tier2() -> Dict[str, Any]:
-    """Search all 12 dihedral symmetries x parity conjugates of the 2-term BCFW /
-    R-invariant (1)+(4) expression for A_6(1-,2-,3-,4+,5+,6+), comparing
-    separate-fraction vs. common-denominator combining and generic optimization.
+def synthesize_r_invariant_tier1_135() -> Dict[str, Any]:
+    """Multi-start search over dihedral symmetries x parity conjugates x
+    factored vs. direct division for A_6(1-, 2+, 3-, 4+, 5-, 6+).
     """
-    target_hels = (-1, -1, -1, 1, 1, 1)
+    target_hels = (-1, 1, -1, 1, -1, 1)
     base = (1, 2, 3, 4, 5, 6)
     candidates: List[Dict[str, Any]] = []
 
@@ -565,119 +651,66 @@ def synthesize_r_invariant_tier2() -> Dict[str, Any]:
                 if mapped_hels != target_hels:
                     continue
                 for common_den in (False, True):
-                    raw = _build_tier2_2term_slp(perm, conj, common_den)
+                    raw = _build_tier1_135_slp(perm, conj, common_den)
                     candidates.append(raw)
                     candidates.append(optimize_slp_generic(raw))
 
     return min(candidates, key=_score_key)
 
 
-def synthesize_r_invariant_tier3() -> Dict[str, Any]:
-    """Synthesize minimal-operation SLP for tier3_nmhv_all_sectors using the
-    6-point dual-conformal R-invariant basis {R_1, R_3, R_5} (via the 6-term
-    identity (1)+(3)+(5) = (2)+(4)+(6), where R_5(123) == 0), shared
-    helicity-independent denominators, shared 3-brackets, and inverse factoring.
+def synthesize_r_invariant_tier2_all_sectors() -> Dict[str, Any]:
+    """Synthesize minimal-operation SLP for tier2_nmhv_all_sectors ({1,2,3}, {1,2,4}, {1,3,5})
+    using the 6-point dual-conformal R-invariant basis {R_1, R_3, R_5} (where R_5(123) == 0),
+    shared helicity-independent denominators D_1, D_3, D_5, shared 3-brackets, balanced
+    product trees, and direct division (zero single-use reciprocals).
     """
     b = OptBuilder()
     sh = _SpinorHelpers(b)
-    ang, sq, s3, bpk, pow3, pow4 = sh.ang, sh.sq, sh.s3, sh.bpk, sh.pow3, sh.pow4
+    ang, sq, s3, bpk, pow3, pow4, prod = (
+        sh.ang,
+        sh.sq,
+        sh.s3,
+        sh.bpk,
+        sh.pow3,
+        sh.pow4,
+        sh.prod,
+    )
 
     # 3 canonical 3-brackets shared across all 3 sectors
     b_3_12_6 = bpk(3, (1, 2), 6)  # = -<3|4+5|6]
     b_5_34_2 = bpk(5, (3, 4), 2)  # = -<5|6+1|2]
     b_1_23_4 = bpk(1, (2, 3), 4)  # = -<1|5+6|4]
 
-    # Factor out 1 / b_5_34_2 shared between D_1 and D_3
-    inv_b5342 = b.div(b.const(1), b_5_34_2)
+    # Shared helicity-independent denominators with balanced product trees & direct division
+    d1_core = prod([s3(3, 4, 5), sq(1, 2), sq(1, 6), ang(3, 4), ang(4, 5)])
+    d1_no_3126 = b.mul(d1_core, b_5_34_2)
+    d1 = b.mul(d1_no_3126, b.neg(b_3_12_6))
 
-    # D_1 = d1_no_3126_5342 * b_5_34_2 * (-b_3_12_6)
-    d1_core = b.mul(b.mul(s3(3, 4, 5), sq(1, 2)), b.mul(sq(1, 6), b.mul(ang(3, 4), ang(4, 5))))
-    inv_d1_no_3126 = b.div(inv_b5342, d1_core)
-    inv_d1 = b.div(inv_d1_no_3126, b.neg(b_3_12_6))
+    d3_core = prod([s3(5, 6, 1), sq(3, 4), sq(3, 2), ang(5, 6), ang(6, 1)])
+    d3_no_1234 = b.mul(d3_core, b.neg(b_5_34_2))
+    d3 = b.mul(d3_no_1234, b.neg(b_1_23_4))
 
-    # D_3 = d3_no_1234_5342 * (-b_5_34_2) * (-b_1_23_4)
-    d3_core = b.mul(b.mul(s3(5, 6, 1), sq(3, 4)), b.mul(sq(3, 2), b.mul(ang(5, 6), ang(6, 1))))
-    inv_d3_no_1234 = b.div(b.neg(inv_b5342), d3_core)
-    inv_d3 = b.div(inv_d3_no_1234, b.neg(b_1_23_4))
-
-    # D_5 = d5_no_12 * ang(1, 2)
-    d5_no_12 = b.mul(
-        b.mul(b.mul(s3(1, 2, 3), sq(5, 6)), b.mul(sq(5, 4), ang(2, 3))),
-        b.mul(b_3_12_6, b_1_23_4),
-    )
-    inv_d5_no_12 = b.div(b.const(1), d5_no_12)
+    d5_core = prod([s3(1, 2, 3), sq(5, 6), sq(5, 4), ang(2, 3), ang(1, 2)])
+    d5 = prod([d5_core, b_3_12_6, b_1_23_4])
 
     # Sector 1: A_6(1-, 2-, 3-, 4+, 5+, 6+) = -(R_1(123) + R_3(123))
-    r1_123 = b.mul(pow3(b.neg(b_3_12_6)), inv_d1_no_3126)
-    r3_123 = b.mul(pow3(b.neg(b_1_23_4)), inv_d3_no_1234)
+    r1_123 = b.div(pow3(b.neg(b_3_12_6)), d1_no_3126)
+    r3_123 = b.div(pow3(b.neg(b_1_23_4)), d3_no_1234)
     a123 = b.neg(b.add(r1_123, r3_123))
 
-    # Shared prefactor <1 2>^3 * inv_d5_no_12 for R_5(124) and R_5(125)
-    a12_3_inv_d5 = b.mul(pow3(ang(1, 2)), inv_d5_no_12)
-
     # Sector 2: A_6(1-, 2-, 3+, 4-, 5+, 6+) = -(R_1(124) + R_3(124) + R_5(124))
-    r1_124 = b.mul(pow4(bpk(4, (1, 2), 6)), inv_d1)
-    r3_124 = b.mul(pow4(bpk(1, (5, 6), 3)), inv_d3)
-    r5_124 = b.mul(pow4(sq(5, 6)), a12_3_inv_d5)
+    r1_124 = b.div(pow4(bpk(4, (1, 2), 6)), d1)
+    r3_124 = b.div(pow4(bpk(1, (5, 6), 3)), d3)
+    r5_124 = b.div(pow4(b.mul(ang(1, 2), sq(5, 6))), d5)
     a124 = b.neg(b.add(b.add(r1_124, r3_124), r5_124))
 
-    # Sector 3: A_6(1-, 2-, 3+, 4+, 5-, 6+) = -(R_1(125) + R_3(125) + R_5(125))
-    r1_125 = b.mul(pow4(bpk(5, (1, 2), 6)), inv_d1)
-    r3_125 = b.mul(pow4(b.mul(ang(5, 1), sq(3, 4))), inv_d3)
-    r5_125 = b.mul(pow4(sq(6, 4)), a12_3_inv_d5)
-    a125 = b.neg(b.add(b.add(r1_125, r3_125), r5_125))
+    # Sector 3: A_6(1-, 2+, 3-, 4+, 5-, 6+) = -(R_1(135) + R_3(135) + R_5(135))
+    r1_135 = b.div(pow4(b.mul(ang(3, 5), sq(6, 2))), d1)
+    r3_135 = b.div(pow4(b.mul(ang(5, 1), sq(2, 4))), d3)
+    r5_135 = b.div(pow4(b.mul(ang(1, 3), sq(4, 6))), d5)
+    a135 = b.neg(b.add(b.add(r1_135, r3_135), r5_135))
 
-    return _dce(b.nodes, [a123, a124, a125])
-
-
-def synthesize_r_invariant_tier3_even() -> Dict[str, Any]:
-    """Synthesize SLP for tier3_nmhv_all_sectors using the complementary
-    6-point dual-conformal R-invariant basis {R_2, R_4, R_6}.
-    """
-    b = OptBuilder()
-    sh = _SpinorHelpers(b)
-    ang, sq, s3, bpk, pow3, pow4 = sh.ang, sh.sq, sh.s3, sh.bpk, sh.pow3, sh.pow4
-
-    b_4_23_1 = bpk(4, (2, 3), 1)
-    b_6_45_3 = bpk(6, (4, 5), 3)
-    b_2_61_5 = bpk(2, (6, 1), 5)
-
-    inv_b6453 = b.div(b.const(1), b_6_45_3)
-    d2_no_s3 = b.mul(
-        b.mul(sq(2, 3), sq(2, 1)),
-        b.mul(b.mul(ang(4, 5), ang(5, 6)), b.neg(b_4_23_1)),
-    )
-    inv_d2_no_s3 = b.div(inv_b6453, d2_no_s3)
-    inv_d2 = b.div(inv_d2_no_s3, s3(4, 5, 6))
-
-    d4_core = b.mul(
-        b.mul(s3(6, 1, 2), sq(4, 5)),
-        b.mul(sq(4, 3), b.mul(ang(6, 1), ang(1, 2))),
-    )
-    inv_d4 = b.div(b.neg(inv_b6453), b.mul(d4_core, b_2_61_5))
-
-    d6_core = b.mul(
-        b.mul(s3(2, 3, 4), sq(6, 1)),
-        b.mul(sq(6, 5), b.mul(ang(2, 3), ang(3, 4))),
-    )
-    inv_d6 = b.div(b.const(1), b.mul(d6_core, b.mul(b_4_23_1, b.neg(b_2_61_5))))
-
-    r2_123 = b.mul(pow3(s3(4, 5, 6)), inv_d2_no_s3)
-    r4_123 = b.mul(pow4(bpk(3, (1, 2), 6)), inv_d4)
-    r6_123 = b.mul(pow4(b.mul(ang(2, 3), sq(5, 6))), inv_d6)
-    a123 = b.neg(b.add(b.add(r2_123, r4_123), r6_123))
-
-    r2_124 = b.mul(pow4(bpk(4, (1, 2), 3)), inv_d2)
-    r4_124 = b.mul(pow4(bpk(4, (1, 2), 6)), inv_d4)
-    r6_124 = b.mul(pow4(b.mul(ang(2, 4), sq(5, 6))), inv_d6)
-    a124 = b.neg(b.add(b.add(r2_124, r4_124), r6_124))
-
-    r2_125 = b.mul(pow4(bpk(5, (1, 2), 3)), inv_d2)
-    r4_125 = b.mul(pow4(bpk(5, (1, 2), 6)), inv_d4)
-    r6_125 = b.mul(pow4(bpk(2, (1, 5), 6)), inv_d6)
-    a125 = b.neg(b.add(b.add(r2_125, r4_125), r6_125))
-
-    return _dce(b.nodes, [a123, a124, a125])
+    return eliminate_reciprocals(_dce(b.nodes, [a123, a124, a135]))
 
 
 def _score_key(slp: Dict[str, Any]) -> Tuple[int, int, int]:
@@ -686,13 +719,12 @@ def _score_key(slp: Dict[str, Any]) -> Tuple[int, int, int]:
 
 
 def optimize_tier(tier_id: str, baseline_slp: Dict[str, Any]) -> Dict[str, Any]:
-    candidates = [optimize_slp_generic(baseline_slp)]
-    if tier_id == "tier2_nmhv_split":
-        candidates.append(synthesize_r_invariant_tier2())
-    elif tier_id == "tier3_nmhv_all_sectors":
-        odd_slp = synthesize_r_invariant_tier3()
-        even_slp = synthesize_r_invariant_tier3_even()
-        candidates.extend([odd_slp, optimize_slp_generic(odd_slp), even_slp, optimize_slp_generic(even_slp)])
+    candidates = [eliminate_reciprocals(optimize_slp_generic(baseline_slp))]
+    if tier_id == "tier1_nmhv_135":
+        candidates.append(synthesize_r_invariant_tier1_135())
+    elif tier_id == "tier2_nmhv_all_sectors":
+        r_slp = synthesize_r_invariant_tier2_all_sectors()
+        candidates.extend([r_slp, eliminate_reciprocals(optimize_slp_generic(r_slp))])
     return min(candidates, key=_score_key)
 
 
@@ -711,6 +743,26 @@ def main() -> None:
     report = verify_submission(challenger)
     challenger_path = ROOT / "challenger_submission.json"
     challenger_path.write_text(json.dumps(challenger, indent=2) + "\n", encoding="utf-8")
+
+    instances_path = ROOT / "instances.json"
+    if instances_path.exists():
+        targets = {
+            "tier1_nmhv_135": (37, 47),
+            "tier2_nmhv_all_sectors": (54, 68),
+        }
+        inst = json.loads(instances_path.read_text(encoding="utf-8"))
+        for tier in inst.get("tiers", []):
+            tid = tier["tier_id"]
+            if tid in report["tiers"]:
+                r = report["tiers"][tid]
+                tier["challenger_metrics"] = {
+                    "num_mul_div": r["num_mul_div"],
+                    "num_add_sub": r["num_add_sub"],
+                    "circuit_depth": r["circuit_depth"],
+                }
+            if tid in targets:
+                tier["target_mul_div"], tier["target_total"] = targets[tid]
+        instances_path.write_text(json.dumps(inst, indent=2) + "\n", encoding="utf-8")
 
     print("Generated and verified challenger_submission.json:")
     for tid, res in report["tiers"].items():

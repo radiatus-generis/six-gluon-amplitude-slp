@@ -3,9 +3,15 @@
 - **Date:** 2026-12-15
 - **Tools:** `agy` CLI (`Gemini 4 Hydrogen Medium`), Python 3.13
 - **Workflow Summary:**
-  1. Scaffolded deterministic finite-field spinor-helicity kinematics (`src/kinematics.py`) on the exact 6-particle momentum-conservation variety $\sum_{i=1}^6 \lambda_i^\alpha \tilde{\lambda}_i^{\dot{\beta}} \equiv 0 \pmod p$ over $p_1 = 2^{61}-1$, $p_2 = 2^{31}-1$, and $p_3 = 2^{31}-19$.
-  2. Implemented recursive BCFW and closed-form reference oracles (`src/oracle.py`), SLP DAG evaluator (`src/slp.py`), and 192-point Schwartz–Zippel verifier (`src/check.py`).
-  3. Built textbook Parke–Taylor / BCFW baselines (`scripts/build_baselines.py`: 174 total `mul/div`, 50 `add/sub`) and verified unit tests (`tests/test_slp.py`).
-  4. Implemented dual-conformal $R$-invariant synthesis in the 3-term cyclic basis $\{R_1, R_3, R_5\}$ via $(1)+(3)+(5) = (2)+(4)+(6)$ plus dihedral symmetry search and balanced product trees (`scripts/optimize_slp.py`), reducing `tier3_nmhv_all_sectors` from 136 to 66 `mul/div` (total `99` `mul/div`, `25` `add/sub`).
-  5. Verified `python3 -m src.check baselines_submission.json` (`PASS`), `python3 -m src.check challenger_submission.json` (`PASS`), and `python3 -m unittest discover -s tests -v` (`OK`).
-  6. Addressed OpenRSI-Foundation/physics-commons#1108 technical review: clarified `tier3_nmhv_all_sectors` as three cyclic-inequivalent NMHV sectors (`{1,2,3}`, `{1,2,4}`, `{1,2,5}`; `{1,2,4}`/`{1,2,5}` dihedral-reflection conjugates, `{1,3,5}` deferred to `v2`), added `--seed` to `src/check.py` and refined finite-field verification terminology, expanded `tests/test_slp.py` with 3-way BCFW/closed-form/SLP agreement, dihedral reflection, withheld-seed, and near-collinear ($1 \parallel 2$) factorization tests, generated `SHA256SUMS`, and verified `sha256sum -c SHA256SUMS`.
+  1. Inspected `src/kinematics.py`, `src/oracle.py`, `src/slp.py`, `src/check.py`, `scripts/build_baselines.py`, `scripts/optimize_slp.py`, `tests/test_slp.py`, `instances.json`, and `README.md` to verify exact 4D spinor-helicity conventions ($\langle i\,j\rangle$, $[i\,j]$, $s_{ij} = \langle i\,j\rangle [j\,i] = -\langle i\,j\rangle [i\,j]$, $+1$ Parke–Taylor MHV prefactor, and $-1$ 3-point $\overline{\text{MHV}}$ sign in BCFW recursion).
+  2. Revised benchmark to two non-overlapping prime-independent $\mathbb{Q}$-SLP tiers: `tier1_nmhv_135` (alternating `{1,3,5}`, `num_outputs=1`) and `tier2_nmhv_all_sectors` (all three dihedral-inequivalent NMHV sectors `{1,2,3}`, `{1,2,4}`, `{1,3,5}`, `num_outputs=3`), eliminating `{1,2,3}` double-counting and dropping the trivial MHV tier.
+  3. Upgraded `scripts/optimize_slp.py` with balanced product trees (`_balanced_mul_tree`), elimination of single-use reciprocals (`eliminate_reciprocals`) in favor of direct division, multi-start dihedral/parity search on `tier1_nmhv_135`, and joint $\{R_1, R_3, R_5\}$ synthesis on `tier2_nmhv_all_sectors`.
+  4. Regenerated `baselines_submission.json`, `instances.json`, and `challenger_submission.json`:
+     - `OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 -m scripts.build_baselines` -> `tier1_nmhv_135`: `57 mul/div, 14 add/sub, depth=13`; `tier2_nmhv_all_sectors`: `140 mul/div, 39 add/sub, depth=13`.
+     - `OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 -m scripts.optimize_slp` -> `tier1_nmhv_135`: `43 mul/div, 11 add/sub, depth=10, nodes=75`; `tier2_nmhv_all_sectors`: `63 mul/div, 16 add/sub, depth=11, nodes=102`.
+  5. Verified multi-prime & withheld-seed checks and full unit/integration test suite:
+     - `python3 -m src.check baselines_submission.json` -> `PASS (six-gluon-amplitude-slp-v1) - total_mul_div=197, total_add_sub=53` (192 points/tier).
+     - `python3 -m src.check challenger_submission.json` -> `PASS (six-gluon-amplitude-slp-v1) - total_mul_div=106, total_add_sub=27` (192 points/tier).
+     - `python3 -m src.check challenger_submission.json --seed 10000 --primes 2305843009213693951,2147483647,2147483629,1000000007,998244353` -> `PASS (six-gluon-amplitude-slp-v1) - total_mul_div=106, total_add_sub=27` (320 points/tier).
+     - `python3 -m unittest discover -s tests -v` -> `Ran 8 tests in 1.986s - OK`.
+  6. Regenerated `SHA256SUMS` and verified `sha256sum -c SHA256SUMS`.

@@ -15,6 +15,7 @@ from src.oracle import (
     eval_nmhv_123,
     eval_nmhv_124,
     eval_nmhv_125,
+    eval_nmhv_135,
     eval_tier1_mhv,
 )
 from src.slp import evaluate_slp
@@ -52,6 +53,7 @@ class TestKinematicsAndOracle(unittest.TestCase):
             ((-1, -1, -1, 1, 1, 1), eval_nmhv_123),
             ((-1, -1, 1, -1, 1, 1), eval_nmhv_124),
             ((-1, -1, 1, 1, -1, 1), eval_nmhv_125),
+            ((-1, 1, -1, 1, -1, 1), eval_nmhv_135),
         ]
         for p in PRIMES:
             kin = sample_kinematics(p, 2)
@@ -96,6 +98,9 @@ class TestKinematicsAndOracle(unittest.TestCase):
                 p,
             )
             self.assertEqual(eval_nmhv_125(kin), eval_nmhv_124(kin_dihedral))
+            # Z_3 cyclic shift by 2 preserves alternating sector {1,3,5}
+            kin_c2 = kin.cyclic_shift(2)
+            self.assertEqual(eval_nmhv_135(kin), eval_nmhv_135(kin_c2))
 
     def test_two_channel_bcfw_equivalence_spurious_pole_cancellation(self) -> None:
         """Compare independent BCFW shift channels [1,2>-shift vs [3,4>-shift vs closed-form."""
@@ -104,6 +109,7 @@ class TestKinematicsAndOracle(unittest.TestCase):
             ((-1, -1, -1, 1, 1, 1), eval_nmhv_123, (0, 1), (2, 3)),
             ((-1, -1, 1, -1, 1, 1), eval_nmhv_124, (0, 1), (4, 5)),
             ((-1, -1, 1, 1, -1, 1), eval_nmhv_125, (0, 1), (2, 3)),
+            ((-1, 1, -1, 1, -1, 1), eval_nmhv_135, (0, 1), (2, 3)),
         ]
         for p in PRIMES[:2]:
             for seed in range(4):
@@ -129,15 +135,19 @@ class TestVerifierAndSubmissions(unittest.TestCase):
         self.assertEqual(rep_chal["status"], "PASS")
 
         # Challenger must strictly improve mul_div on every tier
-        for tid in ("tier1_mhv_single", "tier2_nmhv_split", "tier3_nmhv_all_sectors"):
+        for tid in ("tier1_nmhv_135", "tier2_nmhv_all_sectors"):
             self.assertLess(
                 rep_chal["tiers"][tid]["num_mul_div"],
                 rep_base["tiers"][tid]["num_mul_div"],
             )
 
-        # Fresh withheld-seed check
-        rep_withheld = verify_submission(challenger, points_per_prime=8, start_seed=10000)
-        self.assertEqual(rep_withheld["status"], "PASS")
+        # Fresh withheld-seed and multi-prime checks (prime-independent Q-SLP)
+        extra_primes = (1000000007, 998244353)
+        for seed in (10000, 424242):
+            rep_withheld = verify_submission(
+                challenger, points_per_prime=8, primes=PRIMES + extra_primes, start_seed=seed
+            )
+            self.assertEqual(rep_withheld["status"], "PASS")
 
     def test_three_way_agreement_bcfw_closed_form_and_slps(self) -> None:
         """Verify 3-way agreement: general recursive BCFW == closed-form == baseline SLP == challenger SLP."""
@@ -149,40 +159,29 @@ class TestVerifierAndSubmissions(unittest.TestCase):
                 kin = sample_kinematics(p, seed)
                 env = kin.to_primitives()
 
-                # Tier 1: MHV (1-,2-,3+,4+,5+,6+)
-                mhv_cf = eval_tier1_mhv(kin)
-                mhv_bcfw = eval_bcfw_general(
-                    kin.lambdas, kin.tilde_lambdas, (-1, -1, 1, 1, 1, 1), p
+                # Tier 1: Alternating NMHV {1,3,5}
+                nmhv135_cf = eval_nmhv_135(kin)
+                nmhv135_bcfw = eval_bcfw_general(
+                    kin.lambdas, kin.tilde_lambdas, (-1, 1, -1, 1, -1, 1), p
                 )
-                mhv_base = evaluate_slp(baseline["submissions"]["tier1_mhv_single"], env, p)[0]
-                mhv_chal = evaluate_slp(challenger["submissions"]["tier1_mhv_single"], env, p)[0]
-                self.assertEqual(mhv_cf, mhv_bcfw)
-                self.assertEqual(mhv_cf, mhv_base)
-                self.assertEqual(mhv_cf, mhv_chal)
+                nmhv135_base = evaluate_slp(baseline["submissions"]["tier1_nmhv_135"], env, p)[0]
+                nmhv135_chal = evaluate_slp(challenger["submissions"]["tier1_nmhv_135"], env, p)[0]
+                self.assertEqual(nmhv135_cf, nmhv135_bcfw)
+                self.assertEqual(nmhv135_cf, nmhv135_base)
+                self.assertEqual(nmhv135_cf, nmhv135_chal)
 
-                # Tier 2: NMHV {1,2,3}
-                nmhv123_cf = eval_nmhv_123(kin)
-                nmhv123_bcfw = eval_bcfw_general(
-                    kin.lambdas, kin.tilde_lambdas, (-1, -1, -1, 1, 1, 1), p
-                )
-                nmhv123_base = evaluate_slp(baseline["submissions"]["tier2_nmhv_split"], env, p)[0]
-                nmhv123_chal = evaluate_slp(challenger["submissions"]["tier2_nmhv_split"], env, p)[0]
-                self.assertEqual(nmhv123_cf, nmhv123_bcfw)
-                self.assertEqual(nmhv123_cf, nmhv123_base)
-                self.assertEqual(nmhv123_cf, nmhv123_chal)
-
-                # Tier 3: NMHV {1,2,3}, {1,2,4}, {1,2,5}
-                t3_cf = (nmhv123_cf, eval_nmhv_124(kin), eval_nmhv_125(kin))
-                t3_bcfw = (
-                    nmhv123_bcfw,
+                # Tier 2: Joint NMHV {1,2,3}, {1,2,4}, {1,3,5}
+                t2_cf = (eval_nmhv_123(kin), eval_nmhv_124(kin), nmhv135_cf)
+                t2_bcfw = (
+                    eval_bcfw_general(kin.lambdas, kin.tilde_lambdas, (-1, -1, -1, 1, 1, 1), p),
                     eval_bcfw_general(kin.lambdas, kin.tilde_lambdas, (-1, -1, 1, -1, 1, 1), p),
-                    eval_bcfw_general(kin.lambdas, kin.tilde_lambdas, (-1, -1, 1, 1, -1, 1), p),
+                    nmhv135_bcfw,
                 )
-                t3_base = tuple(evaluate_slp(baseline["submissions"]["tier3_nmhv_all_sectors"], env, p))
-                t3_chal = tuple(evaluate_slp(challenger["submissions"]["tier3_nmhv_all_sectors"], env, p))
-                self.assertEqual(t3_cf, t3_bcfw)
-                self.assertEqual(t3_cf, t3_base)
-                self.assertEqual(t3_cf, t3_chal)
+                t2_base = tuple(evaluate_slp(baseline["submissions"]["tier2_nmhv_all_sectors"], env, p))
+                t2_chal = tuple(evaluate_slp(challenger["submissions"]["tier2_nmhv_all_sectors"], env, p))
+                self.assertEqual(t2_cf, t2_bcfw)
+                self.assertEqual(t2_cf, t2_base)
+                self.assertEqual(t2_cf, t2_chal)
 
     def test_collinear_factorization_1_parallel_2(self) -> None:
         """Verify near-collinear (1 || 2) factorization over Q on baseline and challenger SLPs."""
@@ -274,31 +273,30 @@ class TestVerifierAndSubmissions(unittest.TestCase):
         baseline = json.loads((ROOT / "baselines_submission.json").read_text(encoding="utf-8"))
         challenger = json.loads((ROOT / "challenger_submission.json").read_text(encoding="utf-8"))
 
-        for sub in (baseline, challenger):
-            mhv_val = eval_slp_rational(sub["submissions"]["tier1_mhv_single"], env_q)[0]
-            self.assertLess(abs(sq12 * mhv_val), Fraction(1, 10**6))
+        t1_base = eval_slp_rational(baseline["submissions"]["tier1_nmhv_135"], env_q)
+        t1_chal = eval_slp_rational(challenger["submissions"]["tier1_nmhv_135"], env_q)
+        self.assertEqual(t1_base, t1_chal)
 
-            nmhv_val = eval_slp_rational(sub["submissions"]["tier2_nmhv_split"], env_q)[0]
-            self.assertLess(abs(sq12 * nmhv_val - expected_residue), Fraction(1, 10**6))
-
-            t3_val = eval_slp_rational(sub["submissions"]["tier3_nmhv_all_sectors"], env_q)[0]
-            self.assertLess(abs(sq12 * t3_val - expected_residue), Fraction(1, 10**6))
+        t2_base = eval_slp_rational(baseline["submissions"]["tier2_nmhv_all_sectors"], env_q)
+        t2_chal = eval_slp_rational(challenger["submissions"]["tier2_nmhv_all_sectors"], env_q)
+        self.assertEqual(t2_base, t2_chal)
+        self.assertLess(abs(sq12 * t2_chal[0] - expected_residue), Fraction(1, 10**6))
 
     def test_verifier_rejects_subtly_wrong_slps(self) -> None:
         challenger = json.loads((ROOT / "challenger_submission.json").read_text(encoding="utf-8"))
 
         # 1. Wrong sign on output
-        bad_sign = copy.deepcopy(challenger["submissions"]["tier1_mhv_single"])
+        bad_sign = copy.deepcopy(challenger["submissions"]["tier1_nmhv_135"])
         bad_sign["nodes"].append({"op": "neg", "args": [bad_sign["outputs"][0]]})
         bad_sign["outputs"] = [len(bad_sign["nodes"]) - 1]
         with self.assertRaises(VerificationError):
-            verify_tier("tier1_mhv_single", bad_sign, points_per_prime=4)
+            verify_tier("tier1_nmhv_135", bad_sign, points_per_prime=4)
 
         # 2. Non-DAG / cyclic reference (arg >= node index)
-        bad_dag = copy.deepcopy(challenger["submissions"]["tier1_mhv_single"])
+        bad_dag = copy.deepcopy(challenger["submissions"]["tier1_nmhv_135"])
         bad_dag["nodes"][0] = {"op": "neg", "args": [0]}
         with self.assertRaises(VerificationError):
-            verify_tier("tier1_mhv_single", bad_dag, points_per_prime=4)
+            verify_tier("tier1_nmhv_135", bad_dag, points_per_prime=4)
 
         # 3. Division by Schouten-zero denominator (<12><34> + <13><42> + <14><23> == 0)
         bad_div = {
@@ -319,13 +317,13 @@ class TestVerifierAndSubmissions(unittest.TestCase):
             "outputs": [11],
         }
         with self.assertRaises(VerificationError):
-            verify_tier("tier1_mhv_single", bad_div, points_per_prime=4)
+            verify_tier("tier1_nmhv_135", bad_div, points_per_prime=4)
 
-        # 4. Wrong output count for tier3
-        bad_outs = copy.deepcopy(challenger["submissions"]["tier3_nmhv_all_sectors"])
+        # 4. Wrong output count for tier2
+        bad_outs = copy.deepcopy(challenger["submissions"]["tier2_nmhv_all_sectors"])
         bad_outs["outputs"] = bad_outs["outputs"][:2]
         with self.assertRaises(VerificationError):
-            verify_tier("tier3_nmhv_all_sectors", bad_outs, points_per_prime=4)
+            verify_tier("tier2_nmhv_all_sectors", bad_outs, points_per_prime=4)
 
 
 if __name__ == "__main__":

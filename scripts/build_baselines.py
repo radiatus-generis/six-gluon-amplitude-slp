@@ -202,24 +202,67 @@ def build_nmhv_124_permuted(b: SLPBuilder, perm: Tuple[int, ...]) -> int:
     return b.sub(b.add(t1, t2), t3)
 
 
+def build_nmhv_135(b: SLPBuilder) -> int:
+    """Textbook Z_3-symmetric 3-term BCFW for A_6(1-, 2+, 3-, 4+, 5-, 6+)."""
+    t1_num = b.mul(b.pow_int(b.ang(1, 3), 4), b.pow_int(b.sq(4, 6), 4))
+    t1_den = b.prod(
+        [
+            b.s3(1, 2, 3),
+            b.ang(1, 2),
+            b.ang(2, 3),
+            b.sq(4, 5),
+            b.sq(5, 6),
+            b.bra_P_ket(1, (2, 3), 4),
+            b.bra_P_ket(3, (1, 2), 6),
+        ]
+    )
+    t1 = b.div(t1_num, t1_den)
+
+    t2_num = b.mul(b.pow_int(b.ang(3, 5), 4), b.pow_int(b.sq(6, 2), 4))
+    t2_den = b.prod(
+        [
+            b.s3(3, 4, 5),
+            b.ang(3, 4),
+            b.ang(4, 5),
+            b.sq(6, 1),
+            b.sq(1, 2),
+            b.bra_P_ket(3, (4, 5), 6),
+            b.bra_P_ket(5, (3, 4), 2),
+        ]
+    )
+    t2 = b.div(t2_num, t2_den)
+
+    t3_num = b.mul(b.pow_int(b.ang(5, 1), 4), b.pow_int(b.sq(2, 4), 4))
+    t3_den = b.prod(
+        [
+            b.s3(5, 6, 1),
+            b.ang(5, 6),
+            b.ang(6, 1),
+            b.sq(2, 3),
+            b.sq(3, 4),
+            b.bra_P_ket(5, (6, 1), 2),
+            b.bra_P_ket(1, (5, 6), 4),
+        ]
+    )
+    t3 = b.div(t3_num, t3_den)
+
+    return b.add(b.add(t1, t2), t3)
+
+
 def build_baselines() -> Dict[str, Any]:
     b1 = SLPBuilder()
-    out1 = build_mhv_single(b1)
+    out1 = build_nmhv_135(b1)
 
     b2 = SLPBuilder()
-    out2 = build_nmhv_123(b2)
-
-    b3 = SLPBuilder()
-    out3_123 = build_nmhv_123(b3)
-    out3_124 = build_nmhv_124_permuted(b3, (1, 2, 3, 4, 5, 6))
-    out3_125 = build_nmhv_124_permuted(b3, (2, 1, 6, 5, 4, 3))
+    out2_123 = build_nmhv_123(b2)
+    out2_124 = build_nmhv_124_permuted(b2, (1, 2, 3, 4, 5, 6))
+    out2_135 = build_nmhv_135(b2)
 
     return {
         "benchmark_id": BENCHMARK_ID,
         "submissions": {
-            "tier1_mhv_single": b1.build([out1]),
-            "tier2_nmhv_split": b2.build([out2]),
-            "tier3_nmhv_all_sectors": b3.build([out3_123, out3_124, out3_125]),
+            "tier1_nmhv_135": b1.build([out1]),
+            "tier2_nmhv_all_sectors": b2.build([out2_123, out2_124, out2_135]),
         },
     }
 
@@ -234,51 +277,41 @@ def main() -> None:
     instances_data = {
         "benchmark_id": BENCHMARK_ID,
         "description": (
-            "Minimal-Operation Straight-Line Program (SLP) Evaluation of Six-Gluon "
-            "Tree-Level Scattering Amplitudes in 4D Spinor-Helicity Variables over F_p."
+            "Minimal-Operation Prime-Independent Q-SLP Evaluation of Six-Gluon "
+            "Tree-Level NMHV Scattering Amplitudes in 4D Spinor-Helicity Variables "
+            "(integer constants, generically nonzero intermediate denominators, verified mod primes p)."
         ),
         "primes": list(PRIMES),
         "points_per_prime": 64,
         "primitive_inputs": list(PRIMITIVE_NAMES),
         "tiers": [
             {
-                "tier_id": "tier1_mhv_single",
-                "title": "Six-Gluon MHV Amplitude (Parke-Taylor)",
-                "helicities": [[-1, -1, 1, 1, 1, 1]],
+                "tier_id": "tier1_nmhv_135",
+                "title": "Alternating Six-Gluon NMHV Amplitude {1,3,5} (Z_3-Symmetric 3-Term Cancellation)",
+                "helicities": [[-1, 1, -1, 1, -1, 1]],
                 "num_outputs": 1,
                 "baseline_metrics": {
-                    "num_mul_div": report["tiers"]["tier1_mhv_single"]["num_mul_div"],
-                    "num_add_sub": report["tiers"]["tier1_mhv_single"]["num_add_sub"],
-                    "circuit_depth": report["tiers"]["tier1_mhv_single"]["circuit_depth"],
+                    "num_mul_div": report["tiers"]["tier1_nmhv_135"]["num_mul_div"],
+                    "num_add_sub": report["tiers"]["tier1_nmhv_135"]["num_add_sub"],
+                    "circuit_depth": report["tiers"]["tier1_nmhv_135"]["circuit_depth"],
                 },
             },
             {
-                "tier_id": "tier2_nmhv_split",
-                "title": "Split-Helicity Six-Gluon NMHV Amplitude (2-Term BCFW)",
-                "helicities": [[-1, -1, -1, 1, 1, 1]],
-                "num_outputs": 1,
-                "baseline_metrics": {
-                    "num_mul_div": report["tiers"]["tier2_nmhv_split"]["num_mul_div"],
-                    "num_add_sub": report["tiers"]["tier2_nmhv_split"]["num_add_sub"],
-                    "circuit_depth": report["tiers"]["tier2_nmhv_split"]["circuit_depth"],
-                },
-            },
-            {
-                "tier_id": "tier3_nmhv_all_sectors",
+                "tier_id": "tier2_nmhv_all_sectors",
                 "title": (
-                    "Joint Evaluation of Three Cyclic-Inequivalent Six-Gluon NMHV Sectors "
-                    "({1,2,3}, {1,2,4}, {1,2,5}; {1,2,4}/{1,2,5} dihedral-reflection conjugates, {1,3,5} deferred to v2)"
+                    "Joint Evaluation of All Three Dihedral-Inequivalent Six-Gluon NMHV Sectors "
+                    "({1,2,3}, {1,2,4}, {1,3,5})"
                 ),
                 "helicities": [
                     [-1, -1, -1, 1, 1, 1],
                     [-1, -1, 1, -1, 1, 1],
-                    [-1, -1, 1, 1, -1, 1],
+                    [-1, 1, -1, 1, -1, 1],
                 ],
                 "num_outputs": 3,
                 "baseline_metrics": {
-                    "num_mul_div": report["tiers"]["tier3_nmhv_all_sectors"]["num_mul_div"],
-                    "num_add_sub": report["tiers"]["tier3_nmhv_all_sectors"]["num_add_sub"],
-                    "circuit_depth": report["tiers"]["tier3_nmhv_all_sectors"]["circuit_depth"],
+                    "num_mul_div": report["tiers"]["tier2_nmhv_all_sectors"]["num_mul_div"],
+                    "num_add_sub": report["tiers"]["tier2_nmhv_all_sectors"]["num_add_sub"],
+                    "circuit_depth": report["tiers"]["tier2_nmhv_all_sectors"]["circuit_depth"],
                 },
             },
         ],

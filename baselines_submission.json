@@ -1,11 +1,11 @@
 {
   "benchmark_id": "six-gluon-amplitude-slp-v1",
   "submissions": {
-    "tier1_mhv_single": {
+    "tier1_nmhv_135": {
       "nodes": [
         {
           "op": "input",
-          "name": "ang_1_2"
+          "name": "ang_1_3"
         },
         {
           "op": "mul",
@@ -23,27 +23,36 @@
         },
         {
           "op": "input",
+          "name": "sq_4_6"
+        },
+        {
+          "op": "mul",
+          "args": [
+            3,
+            3
+          ]
+        },
+        {
+          "op": "mul",
+          "args": [
+            4,
+            4
+          ]
+        },
+        {
+          "op": "mul",
+          "args": [
+            2,
+            5
+          ]
+        },
+        {
+          "op": "input",
           "name": "ang_1_2"
         },
         {
           "op": "input",
-          "name": "ang_2_3"
-        },
-        {
-          "op": "input",
-          "name": "ang_3_4"
-        },
-        {
-          "op": "input",
-          "name": "ang_4_5"
-        },
-        {
-          "op": "input",
-          "name": "ang_5_6"
-        },
-        {
-          "op": "input",
-          "name": "ang_1_6"
+          "name": "sq_1_2"
         },
         {
           "op": "neg",
@@ -54,52 +63,82 @@
         {
           "op": "mul",
           "args": [
-            3,
-            4
+            7,
+            9
           ]
         },
         {
-          "op": "mul",
+          "op": "input",
+          "name": "ang_2_3"
+        },
+        {
+          "op": "input",
+          "name": "sq_2_3"
+        },
+        {
+          "op": "neg",
           "args": [
-            10,
-            5
+            12
           ]
         },
         {
           "op": "mul",
           "args": [
             11,
-            6
+            13
           ]
         },
         {
-          "op": "mul",
+          "op": "add",
           "args": [
-            12,
-            7
-          ]
-        },
-        {
-          "op": "mul",
-          "args": [
-            13,
-            9
-          ]
-        },
-        {
-          "op": "div",
-          "args": [
-            2,
+            10,
             14
           ]
-        }
-      ],
-      "outputs": [
-        15
-      ]
-    },
-    "tier2_nmhv_split": {
-      "nodes": [
+        },
+        {
+          "op": "input",
+          "name": "ang_1_3"
+        },
+        {
+          "op": "input",
+          "name": "sq_1_3"
+        },
+        {
+          "op": "neg",
+          "args": [
+            17
+          ]
+        },
+        {
+          "op": "mul",
+          "args": [
+            16,
+            18
+          ]
+        },
+        {
+          "op": "add",
+          "args": [
+            15,
+            19
+          ]
+        },
+        {
+          "op": "input",
+          "name": "ang_1_2"
+        },
+        {
+          "op": "input",
+          "name": "ang_2_3"
+        },
+        {
+          "op": "input",
+          "name": "sq_4_5"
+        },
+        {
+          "op": "input",
+          "name": "sq_5_6"
+        },
         {
           "op": "input",
           "name": "ang_1_2"
@@ -111,8 +150,8 @@
         {
           "op": "mul",
           "args": [
-            0,
-            1
+            25,
+            26
           ]
         },
         {
@@ -126,29 +165,36 @@
         {
           "op": "mul",
           "args": [
-            3,
-            4
+            28,
+            29
           ]
         },
         {
           "op": "add",
           "args": [
-            2,
-            5
+            27,
+            30
           ]
+        },
+        {
+          "op": "input",
+          "name": "ang_1_3"
+        },
+        {
+          "op": "neg",
+          "args": [
+            32
+          ]
+        },
+        {
+          "op": "input",
+          "name": "sq_1_6"
         },
         {
           "op": "mul",
           "args": [
-            6,
-            6
-          ]
-        },
-        {
-          "op": "mul",
-          "args": [
-            7,
-            6
+            33,
+            34
           ]
         },
         {
@@ -156,215 +202,75 @@
           "name": "ang_2_3"
         },
         {
-          "op": "input",
-          "name": "sq_2_3"
-        },
-        {
           "op": "neg",
           "args": [
-            10
-          ]
-        },
-        {
-          "op": "mul",
-          "args": [
-            9,
-            11
-          ]
-        },
-        {
-          "op": "input",
-          "name": "ang_3_4"
-        },
-        {
-          "op": "input",
-          "name": "sq_3_4"
-        },
-        {
-          "op": "neg",
-          "args": [
-            14
-          ]
-        },
-        {
-          "op": "mul",
-          "args": [
-            13,
-            15
-          ]
-        },
-        {
-          "op": "add",
-          "args": [
-            12,
-            16
-          ]
-        },
-        {
-          "op": "input",
-          "name": "ang_2_4"
-        },
-        {
-          "op": "input",
-          "name": "sq_2_4"
-        },
-        {
-          "op": "neg",
-          "args": [
-            19
-          ]
-        },
-        {
-          "op": "mul",
-          "args": [
-            18,
-            20
-          ]
-        },
-        {
-          "op": "add",
-          "args": [
-            17,
-            21
-          ]
-        },
-        {
-          "op": "input",
-          "name": "sq_2_3"
-        },
-        {
-          "op": "input",
-          "name": "sq_3_4"
-        },
-        {
-          "op": "input",
-          "name": "ang_5_6"
-        },
-        {
-          "op": "input",
-          "name": "ang_1_6"
-        },
-        {
-          "op": "neg",
-          "args": [
-            26
-          ]
-        },
-        {
-          "op": "input",
-          "name": "ang_3_5"
-        },
-        {
-          "op": "neg",
-          "args": [
-            28
-          ]
-        },
-        {
-          "op": "input",
-          "name": "sq_2_3"
-        },
-        {
-          "op": "neg",
-          "args": [
-            30
-          ]
-        },
-        {
-          "op": "mul",
-          "args": [
-            29,
-            31
-          ]
-        },
-        {
-          "op": "input",
-          "name": "ang_4_5"
-        },
-        {
-          "op": "neg",
-          "args": [
-            33
-          ]
-        },
-        {
-          "op": "input",
-          "name": "sq_2_4"
-        },
-        {
-          "op": "neg",
-          "args": [
-            35
-          ]
-        },
-        {
-          "op": "mul",
-          "args": [
-            34,
             36
           ]
         },
         {
+          "op": "input",
+          "name": "sq_2_6"
+        },
+        {
+          "op": "mul",
+          "args": [
+            37,
+            38
+          ]
+        },
+        {
           "op": "add",
           "args": [
-            32,
-            37
+            35,
+            39
           ]
         },
         {
           "op": "mul",
           "args": [
-            22,
-            23
-          ]
-        },
-        {
-          "op": "mul",
-          "args": [
-            39,
-            24
-          ]
-        },
-        {
-          "op": "mul",
-          "args": [
-            40,
-            25
+            20,
+            21
           ]
         },
         {
           "op": "mul",
           "args": [
             41,
-            27
+            22
           ]
         },
         {
           "op": "mul",
           "args": [
             42,
-            38
+            23
           ]
         },
         {
-          "op": "div",
+          "op": "mul",
           "args": [
-            8,
-            43
+            43,
+            24
           ]
         },
         {
-          "op": "input",
-          "name": "ang_3_4"
-        },
-        {
-          "op": "input",
-          "name": "sq_4_6"
+          "op": "mul",
+          "args": [
+            44,
+            31
+          ]
         },
         {
           "op": "mul",
           "args": [
             45,
+            40
+          ]
+        },
+        {
+          "op": "div",
+          "args": [
+            6,
             46
           ]
         },
@@ -373,27 +279,26 @@
           "name": "ang_3_5"
         },
         {
-          "op": "input",
-          "name": "sq_5_6"
+          "op": "mul",
+          "args": [
+            48,
+            48
+          ]
         },
         {
           "op": "mul",
           "args": [
-            48,
+            49,
             49
           ]
         },
         {
-          "op": "add",
-          "args": [
-            47,
-            50
-          ]
+          "op": "input",
+          "name": "sq_2_6"
         },
         {
-          "op": "mul",
+          "op": "neg",
           "args": [
-            51,
             51
           ]
         },
@@ -401,7 +306,21 @@
           "op": "mul",
           "args": [
             52,
-            51
+            52
+          ]
+        },
+        {
+          "op": "mul",
+          "args": [
+            53,
+            53
+          ]
+        },
+        {
+          "op": "mul",
+          "args": [
+            50,
+            54
           ]
         },
         {
@@ -415,14 +334,14 @@
         {
           "op": "neg",
           "args": [
-            55
+            57
           ]
         },
         {
           "op": "mul",
           "args": [
-            54,
-            56
+            56,
+            58
           ]
         },
         {
@@ -436,21 +355,21 @@
         {
           "op": "neg",
           "args": [
-            59
+            61
           ]
         },
         {
           "op": "mul",
           "args": [
-            58,
-            60
+            60,
+            62
           ]
         },
         {
           "op": "add",
           "args": [
-            57,
-            61
+            59,
+            63
           ]
         },
         {
@@ -464,21 +383,21 @@
         {
           "op": "neg",
           "args": [
-            64
+            66
           ]
         },
         {
           "op": "mul",
           "args": [
-            63,
-            65
+            65,
+            67
           ]
         },
         {
           "op": "add",
           "args": [
-            62,
-            66
+            64,
+            68
           ]
         },
         {
@@ -496,7 +415,7 @@
         {
           "op": "neg",
           "args": [
-            70
+            72
           ]
         },
         {
@@ -505,12 +424,49 @@
         },
         {
           "op": "input",
+          "name": "ang_3_4"
+        },
+        {
+          "op": "input",
+          "name": "sq_4_6"
+        },
+        {
+          "op": "mul",
+          "args": [
+            75,
+            76
+          ]
+        },
+        {
+          "op": "input",
+          "name": "ang_3_5"
+        },
+        {
+          "op": "input",
+          "name": "sq_5_6"
+        },
+        {
+          "op": "mul",
+          "args": [
+            78,
+            79
+          ]
+        },
+        {
+          "op": "add",
+          "args": [
+            77,
+            80
+          ]
+        },
+        {
+          "op": "input",
           "name": "ang_3_5"
         },
         {
           "op": "neg",
           "args": [
-            73
+            82
           ]
         },
         {
@@ -520,14 +476,14 @@
         {
           "op": "neg",
           "args": [
-            75
+            84
           ]
         },
         {
           "op": "mul",
           "args": [
-            74,
-            76
+            83,
+            85
           ]
         },
         {
@@ -537,7 +493,7 @@
         {
           "op": "neg",
           "args": [
-            78
+            87
           ]
         },
         {
@@ -547,78 +503,387 @@
         {
           "op": "neg",
           "args": [
-            80
+            89
           ]
         },
         {
           "op": "mul",
           "args": [
-            79,
-            81
+            88,
+            90
           ]
         },
         {
           "op": "add",
           "args": [
-            77,
-            82
+            86,
+            91
           ]
         },
         {
           "op": "mul",
           "args": [
-            67,
-            68
+            69,
+            70
           ]
         },
         {
           "op": "mul",
           "args": [
-            84,
-            69
-          ]
-        },
-        {
-          "op": "mul",
-          "args": [
-            85,
+            93,
             71
           ]
         },
         {
           "op": "mul",
           "args": [
-            86,
-            72
+            94,
+            73
           ]
         },
         {
           "op": "mul",
           "args": [
-            87,
-            83
+            95,
+            74
+          ]
+        },
+        {
+          "op": "mul",
+          "args": [
+            96,
+            81
+          ]
+        },
+        {
+          "op": "mul",
+          "args": [
+            97,
+            92
           ]
         },
         {
           "op": "div",
           "args": [
-            53,
-            88
+            55,
+            98
+          ]
+        },
+        {
+          "op": "input",
+          "name": "ang_1_5"
+        },
+        {
+          "op": "neg",
+          "args": [
+            100
+          ]
+        },
+        {
+          "op": "mul",
+          "args": [
+            101,
+            101
+          ]
+        },
+        {
+          "op": "mul",
+          "args": [
+            102,
+            102
+          ]
+        },
+        {
+          "op": "input",
+          "name": "sq_2_4"
+        },
+        {
+          "op": "mul",
+          "args": [
+            104,
+            104
+          ]
+        },
+        {
+          "op": "mul",
+          "args": [
+            105,
+            105
+          ]
+        },
+        {
+          "op": "mul",
+          "args": [
+            103,
+            106
+          ]
+        },
+        {
+          "op": "input",
+          "name": "ang_5_6"
+        },
+        {
+          "op": "input",
+          "name": "sq_5_6"
+        },
+        {
+          "op": "neg",
+          "args": [
+            109
+          ]
+        },
+        {
+          "op": "mul",
+          "args": [
+            108,
+            110
+          ]
+        },
+        {
+          "op": "input",
+          "name": "ang_1_6"
+        },
+        {
+          "op": "neg",
+          "args": [
+            112
+          ]
+        },
+        {
+          "op": "input",
+          "name": "sq_1_6"
+        },
+        {
+          "op": "mul",
+          "args": [
+            113,
+            114
           ]
         },
         {
           "op": "add",
           "args": [
-            44,
-            89
+            111,
+            115
+          ]
+        },
+        {
+          "op": "input",
+          "name": "ang_1_5"
+        },
+        {
+          "op": "neg",
+          "args": [
+            117
+          ]
+        },
+        {
+          "op": "input",
+          "name": "sq_1_5"
+        },
+        {
+          "op": "mul",
+          "args": [
+            118,
+            119
+          ]
+        },
+        {
+          "op": "add",
+          "args": [
+            116,
+            120
+          ]
+        },
+        {
+          "op": "input",
+          "name": "ang_5_6"
+        },
+        {
+          "op": "input",
+          "name": "ang_1_6"
+        },
+        {
+          "op": "neg",
+          "args": [
+            123
+          ]
+        },
+        {
+          "op": "input",
+          "name": "sq_2_3"
+        },
+        {
+          "op": "input",
+          "name": "sq_3_4"
+        },
+        {
+          "op": "input",
+          "name": "ang_5_6"
+        },
+        {
+          "op": "input",
+          "name": "sq_2_6"
+        },
+        {
+          "op": "neg",
+          "args": [
+            128
+          ]
+        },
+        {
+          "op": "mul",
+          "args": [
+            127,
+            129
+          ]
+        },
+        {
+          "op": "input",
+          "name": "ang_1_5"
+        },
+        {
+          "op": "neg",
+          "args": [
+            131
+          ]
+        },
+        {
+          "op": "input",
+          "name": "sq_1_2"
+        },
+        {
+          "op": "mul",
+          "args": [
+            132,
+            133
+          ]
+        },
+        {
+          "op": "add",
+          "args": [
+            130,
+            134
+          ]
+        },
+        {
+          "op": "input",
+          "name": "ang_1_5"
+        },
+        {
+          "op": "input",
+          "name": "sq_4_5"
+        },
+        {
+          "op": "neg",
+          "args": [
+            137
+          ]
+        },
+        {
+          "op": "mul",
+          "args": [
+            136,
+            138
+          ]
+        },
+        {
+          "op": "input",
+          "name": "ang_1_6"
+        },
+        {
+          "op": "input",
+          "name": "sq_4_6"
+        },
+        {
+          "op": "neg",
+          "args": [
+            141
+          ]
+        },
+        {
+          "op": "mul",
+          "args": [
+            140,
+            142
+          ]
+        },
+        {
+          "op": "add",
+          "args": [
+            139,
+            143
+          ]
+        },
+        {
+          "op": "mul",
+          "args": [
+            121,
+            122
+          ]
+        },
+        {
+          "op": "mul",
+          "args": [
+            145,
+            124
+          ]
+        },
+        {
+          "op": "mul",
+          "args": [
+            146,
+            125
+          ]
+        },
+        {
+          "op": "mul",
+          "args": [
+            147,
+            126
+          ]
+        },
+        {
+          "op": "mul",
+          "args": [
+            148,
+            135
+          ]
+        },
+        {
+          "op": "mul",
+          "args": [
+            149,
+            144
+          ]
+        },
+        {
+          "op": "div",
+          "args": [
+            107,
+            150
+          ]
+        },
+        {
+          "op": "add",
+          "args": [
+            47,
+            99
+          ]
+        },
+        {
+          "op": "add",
+          "args": [
+            152,
+            151
           ]
         }
       ],
       "outputs": [
-        90
+        153
       ]
     },
-    "tier3_nmhv_all_sectors": {
+    "tier2_nmhv_all_sectors": {
       "nodes": [
         {
           "op": "input",
@@ -2016,124 +2281,20 @@
         },
         {
           "op": "input",
-          "name": "ang_2_5"
+          "name": "ang_1_3"
         },
         {
-          "op": "neg",
+          "op": "mul",
           "args": [
+            247,
             247
           ]
-        },
-        {
-          "op": "input",
-          "name": "sq_2_3"
         },
         {
           "op": "mul",
           "args": [
             248,
-            249
-          ]
-        },
-        {
-          "op": "input",
-          "name": "ang_1_5"
-        },
-        {
-          "op": "neg",
-          "args": [
-            251
-          ]
-        },
-        {
-          "op": "input",
-          "name": "sq_1_3"
-        },
-        {
-          "op": "mul",
-          "args": [
-            252,
-            253
-          ]
-        },
-        {
-          "op": "add",
-          "args": [
-            250,
-            254
-          ]
-        },
-        {
-          "op": "mul",
-          "args": [
-            255,
-            255
-          ]
-        },
-        {
-          "op": "mul",
-          "args": [
-            256,
-            256
-          ]
-        },
-        {
-          "op": "input",
-          "name": "ang_5_6"
-        },
-        {
-          "op": "neg",
-          "args": [
-            258
-          ]
-        },
-        {
-          "op": "input",
-          "name": "sq_5_6"
-        },
-        {
-          "op": "mul",
-          "args": [
-            259,
-            260
-          ]
-        },
-        {
-          "op": "input",
-          "name": "ang_4_5"
-        },
-        {
-          "op": "neg",
-          "args": [
-            262
-          ]
-        },
-        {
-          "op": "input",
-          "name": "sq_4_5"
-        },
-        {
-          "op": "mul",
-          "args": [
-            263,
-            264
-          ]
-        },
-        {
-          "op": "add",
-          "args": [
-            261,
-            265
-          ]
-        },
-        {
-          "op": "input",
-          "name": "ang_4_6"
-        },
-        {
-          "op": "neg",
-          "args": [
-            267
+            248
           ]
         },
         {
@@ -2143,16 +2304,27 @@
         {
           "op": "mul",
           "args": [
-            268,
-            269
+            250,
+            250
           ]
         },
         {
-          "op": "add",
+          "op": "mul",
           "args": [
-            266,
-            270
+            251,
+            251
           ]
+        },
+        {
+          "op": "mul",
+          "args": [
+            249,
+            252
+          ]
+        },
+        {
+          "op": "input",
+          "name": "ang_1_2"
         },
         {
           "op": "input",
@@ -2161,36 +2333,128 @@
         {
           "op": "neg",
           "args": [
-            272
+            255
           ]
+        },
+        {
+          "op": "mul",
+          "args": [
+            254,
+            256
+          ]
+        },
+        {
+          "op": "input",
+          "name": "ang_2_3"
         },
         {
           "op": "input",
           "name": "sq_2_3"
         },
         {
-          "op": "input",
-          "name": "ang_5_6"
-        },
-        {
           "op": "neg",
           "args": [
-            275
+            259
+          ]
+        },
+        {
+          "op": "mul",
+          "args": [
+            258,
+            260
+          ]
+        },
+        {
+          "op": "add",
+          "args": [
+            257,
+            261
           ]
         },
         {
           "op": "input",
-          "name": "ang_4_5"
+          "name": "ang_1_3"
+        },
+        {
+          "op": "input",
+          "name": "sq_1_3"
         },
         {
           "op": "neg",
           "args": [
+            264
+          ]
+        },
+        {
+          "op": "mul",
+          "args": [
+            263,
+            265
+          ]
+        },
+        {
+          "op": "add",
+          "args": [
+            262,
+            266
+          ]
+        },
+        {
+          "op": "input",
+          "name": "ang_1_2"
+        },
+        {
+          "op": "input",
+          "name": "ang_2_3"
+        },
+        {
+          "op": "input",
+          "name": "sq_4_5"
+        },
+        {
+          "op": "input",
+          "name": "sq_5_6"
+        },
+        {
+          "op": "input",
+          "name": "ang_1_2"
+        },
+        {
+          "op": "input",
+          "name": "sq_2_4"
+        },
+        {
+          "op": "mul",
+          "args": [
+            272,
+            273
+          ]
+        },
+        {
+          "op": "input",
+          "name": "ang_1_3"
+        },
+        {
+          "op": "input",
+          "name": "sq_3_4"
+        },
+        {
+          "op": "mul",
+          "args": [
+            275,
+            276
+          ]
+        },
+        {
+          "op": "add",
+          "args": [
+            274,
             277
           ]
         },
         {
           "op": "input",
-          "name": "ang_2_6"
+          "name": "ang_1_3"
         },
         {
           "op": "neg",
@@ -2200,7 +2464,7 @@
         },
         {
           "op": "input",
-          "name": "sq_2_3"
+          "name": "sq_1_6"
         },
         {
           "op": "mul",
@@ -2211,7 +2475,7 @@
         },
         {
           "op": "input",
-          "name": "ang_1_6"
+          "name": "ang_2_3"
         },
         {
           "op": "neg",
@@ -2221,7 +2485,7 @@
         },
         {
           "op": "input",
-          "name": "sq_1_3"
+          "name": "sq_2_6"
         },
         {
           "op": "mul",
@@ -2238,106 +2502,110 @@
           ]
         },
         {
-          "op": "input",
-          "name": "ang_4_6"
-        },
-        {
-          "op": "input",
-          "name": "sq_1_6"
-        },
-        {
-          "op": "neg",
+          "op": "mul",
           "args": [
-            289
+            267,
+            268
           ]
         },
         {
           "op": "mul",
           "args": [
             288,
-            290
-          ]
-        },
-        {
-          "op": "input",
-          "name": "ang_4_5"
-        },
-        {
-          "op": "input",
-          "name": "sq_1_5"
-        },
-        {
-          "op": "neg",
-          "args": [
-            293
+            269
           ]
         },
         {
           "op": "mul",
           "args": [
-            292,
-            294
+            289,
+            270
           ]
         },
         {
-          "op": "add",
+          "op": "mul",
+          "args": [
+            290,
+            271
+          ]
+        },
+        {
+          "op": "mul",
           "args": [
             291,
-            295
-          ]
-        },
-        {
-          "op": "mul",
-          "args": [
-            271,
-            273
-          ]
-        },
-        {
-          "op": "mul",
-          "args": [
-            297,
-            274
-          ]
-        },
-        {
-          "op": "mul",
-          "args": [
-            298,
-            276
-          ]
-        },
-        {
-          "op": "mul",
-          "args": [
-            299,
             278
           ]
         },
         {
           "op": "mul",
           "args": [
-            300,
+            292,
             287
-          ]
-        },
-        {
-          "op": "mul",
-          "args": [
-            301,
-            296
           ]
         },
         {
           "op": "div",
           "args": [
-            257,
-            302
+            253,
+            293
           ]
         },
         {
           "op": "input",
-          "name": "ang_1_2"
+          "name": "ang_3_5"
+        },
+        {
+          "op": "mul",
+          "args": [
+            295,
+            295
+          ]
+        },
+        {
+          "op": "mul",
+          "args": [
+            296,
+            296
+          ]
+        },
+        {
+          "op": "input",
+          "name": "sq_2_6"
+        },
+        {
+          "op": "neg",
+          "args": [
+            298
+          ]
+        },
+        {
+          "op": "mul",
+          "args": [
+            299,
+            299
+          ]
+        },
+        {
+          "op": "mul",
+          "args": [
+            300,
+            300
+          ]
+        },
+        {
+          "op": "mul",
+          "args": [
+            297,
+            301
+          ]
+        },
+        {
+          "op": "input",
+          "name": "ang_3_4"
+        },
+        {
+          "op": "input",
+          "name": "sq_3_4"
         },
         {
           "op": "neg",
@@ -2348,20 +2616,17 @@
         {
           "op": "mul",
           "args": [
-            305,
-            305
-          ]
-        },
-        {
-          "op": "mul",
-          "args": [
-            306,
+            303,
             305
           ]
         },
         {
           "op": "input",
-          "name": "sq_3_4"
+          "name": "ang_4_5"
+        },
+        {
+          "op": "input",
+          "name": "sq_4_5"
         },
         {
           "op": "neg",
@@ -2372,27 +2637,24 @@
         {
           "op": "mul",
           "args": [
-            309,
-            309
-          ]
-        },
-        {
-          "op": "mul",
-          "args": [
-            310,
-            309
-          ]
-        },
-        {
-          "op": "mul",
-          "args": [
             307,
-            311
+            309
+          ]
+        },
+        {
+          "op": "add",
+          "args": [
+            306,
+            310
           ]
         },
         {
           "op": "input",
-          "name": "ang_1_2"
+          "name": "ang_3_5"
+        },
+        {
+          "op": "input",
+          "name": "sq_3_5"
         },
         {
           "op": "neg",
@@ -2401,19 +2663,26 @@
           ]
         },
         {
-          "op": "input",
-          "name": "sq_1_2"
-        },
-        {
           "op": "mul",
           "args": [
-            314,
+            312,
+            314
+          ]
+        },
+        {
+          "op": "add",
+          "args": [
+            311,
             315
           ]
         },
         {
           "op": "input",
-          "name": "ang_1_6"
+          "name": "ang_3_4"
+        },
+        {
+          "op": "input",
+          "name": "ang_4_5"
         },
         {
           "op": "input",
@@ -2422,73 +2691,58 @@
         {
           "op": "neg",
           "args": [
-            318
-          ]
-        },
-        {
-          "op": "mul",
-          "args": [
-            317,
             319
           ]
         },
         {
-          "op": "add",
-          "args": [
-            316,
-            320
-          ]
+          "op": "input",
+          "name": "sq_1_2"
         },
         {
           "op": "input",
-          "name": "ang_2_6"
+          "name": "ang_3_4"
         },
         {
           "op": "input",
-          "name": "sq_2_6"
-        },
-        {
-          "op": "neg",
-          "args": [
-            323
-          ]
+          "name": "sq_4_6"
         },
         {
           "op": "mul",
           "args": [
             322,
-            324
+            323
+          ]
+        },
+        {
+          "op": "input",
+          "name": "ang_3_5"
+        },
+        {
+          "op": "input",
+          "name": "sq_5_6"
+        },
+        {
+          "op": "mul",
+          "args": [
+            325,
+            326
           ]
         },
         {
           "op": "add",
           "args": [
-            321,
-            325
+            324,
+            327
           ]
         },
         {
           "op": "input",
-          "name": "ang_1_6"
-        },
-        {
-          "op": "input",
-          "name": "sq_4_5"
+          "name": "ang_3_5"
         },
         {
           "op": "neg",
           "args": [
-            328
-          ]
-        },
-        {
-          "op": "input",
-          "name": "ang_2_6"
-        },
-        {
-          "op": "neg",
-          "args": [
-            330
+            329
           ]
         },
         {
@@ -2496,15 +2750,21 @@
           "name": "sq_2_3"
         },
         {
+          "op": "neg",
+          "args": [
+            331
+          ]
+        },
+        {
           "op": "mul",
           "args": [
-            331,
+            330,
             332
           ]
         },
         {
           "op": "input",
-          "name": "ang_1_6"
+          "name": "ang_4_5"
         },
         {
           "op": "neg",
@@ -2514,214 +2774,99 @@
         },
         {
           "op": "input",
-          "name": "sq_1_3"
+          "name": "sq_2_4"
+        },
+        {
+          "op": "neg",
+          "args": [
+            336
+          ]
         },
         {
           "op": "mul",
           "args": [
             335,
-            336
+            337
           ]
         },
         {
           "op": "add",
           "args": [
             333,
-            337
-          ]
-        },
-        {
-          "op": "input",
-          "name": "ang_1_2"
-        },
-        {
-          "op": "neg",
-          "args": [
-            339
-          ]
-        },
-        {
-          "op": "input",
-          "name": "sq_1_5"
-        },
-        {
-          "op": "mul",
-          "args": [
-            340,
-            341
-          ]
-        },
-        {
-          "op": "input",
-          "name": "ang_2_6"
-        },
-        {
-          "op": "input",
-          "name": "sq_5_6"
-        },
-        {
-          "op": "neg",
-          "args": [
-            344
-          ]
-        },
-        {
-          "op": "mul",
-          "args": [
-            343,
-            345
-          ]
-        },
-        {
-          "op": "add",
-          "args": [
-            342,
-            346
-          ]
-        },
-        {
-          "op": "mul",
-          "args": [
-            326,
-            327
-          ]
-        },
-        {
-          "op": "mul",
-          "args": [
-            348,
-            329
-          ]
-        },
-        {
-          "op": "mul",
-          "args": [
-            349,
             338
           ]
         },
         {
           "op": "mul",
           "args": [
-            350,
-            347
+            316,
+            317
+          ]
+        },
+        {
+          "op": "mul",
+          "args": [
+            340,
+            318
+          ]
+        },
+        {
+          "op": "mul",
+          "args": [
+            341,
+            320
+          ]
+        },
+        {
+          "op": "mul",
+          "args": [
+            342,
+            321
+          ]
+        },
+        {
+          "op": "mul",
+          "args": [
+            343,
+            328
+          ]
+        },
+        {
+          "op": "mul",
+          "args": [
+            344,
+            339
           ]
         },
         {
           "op": "div",
           "args": [
-            312,
-            351
+            302,
+            345
           ]
         },
         {
           "op": "input",
-          "name": "ang_2_4"
-        },
-        {
-          "op": "input",
-          "name": "sq_4_6"
-        },
-        {
-          "op": "mul",
-          "args": [
-            353,
-            354
-          ]
-        },
-        {
-          "op": "input",
-          "name": "ang_2_3"
-        },
-        {
-          "op": "input",
-          "name": "sq_3_6"
-        },
-        {
-          "op": "mul",
-          "args": [
-            356,
-            357
-          ]
-        },
-        {
-          "op": "add",
-          "args": [
-            355,
-            358
-          ]
-        },
-        {
-          "op": "mul",
-          "args": [
-            359,
-            359
-          ]
-        },
-        {
-          "op": "mul",
-          "args": [
-            360,
-            360
-          ]
-        },
-        {
-          "op": "input",
-          "name": "ang_3_4"
+          "name": "ang_1_5"
         },
         {
           "op": "neg",
           "args": [
-            362
+            347
           ]
-        },
-        {
-          "op": "input",
-          "name": "sq_3_4"
         },
         {
           "op": "mul",
           "args": [
-            363,
-            364
+            348,
+            348
           ]
-        },
-        {
-          "op": "input",
-          "name": "ang_2_3"
-        },
-        {
-          "op": "neg",
-          "args": [
-            366
-          ]
-        },
-        {
-          "op": "input",
-          "name": "sq_2_3"
         },
         {
           "op": "mul",
           "args": [
-            367,
-            368
-          ]
-        },
-        {
-          "op": "add",
-          "args": [
-            365,
-            369
-          ]
-        },
-        {
-          "op": "input",
-          "name": "ang_2_4"
-        },
-        {
-          "op": "neg",
-          "args": [
-            371
+            349,
+            349
           ]
         },
         {
@@ -2731,34 +2876,27 @@
         {
           "op": "mul",
           "args": [
-            372,
-            373
+            351,
+            351
           ]
         },
         {
-          "op": "add",
+          "op": "mul",
           "args": [
-            370,
-            374
+            352,
+            352
           ]
         },
         {
-          "op": "input",
-          "name": "ang_2_3"
-        },
-        {
-          "op": "input",
-          "name": "ang_3_4"
-        },
-        {
-          "op": "neg",
+          "op": "mul",
           "args": [
-            377
+            350,
+            353
           ]
         },
         {
           "op": "input",
-          "name": "sq_1_6"
+          "name": "ang_5_6"
         },
         {
           "op": "input",
@@ -2767,175 +2905,260 @@
         {
           "op": "neg",
           "args": [
-            380
+            356
+          ]
+        },
+        {
+          "op": "mul",
+          "args": [
+            355,
+            357
           ]
         },
         {
           "op": "input",
-          "name": "ang_1_2"
+          "name": "ang_1_6"
         },
         {
           "op": "neg",
           "args": [
-            382
+            359
+          ]
+        },
+        {
+          "op": "input",
+          "name": "sq_1_6"
+        },
+        {
+          "op": "mul",
+          "args": [
+            360,
+            361
+          ]
+        },
+        {
+          "op": "add",
+          "args": [
+            358,
+            362
+          ]
+        },
+        {
+          "op": "input",
+          "name": "ang_1_5"
+        },
+        {
+          "op": "neg",
+          "args": [
+            364
           ]
         },
         {
           "op": "input",
           "name": "sq_1_5"
+        },
+        {
+          "op": "mul",
+          "args": [
+            365,
+            366
+          ]
+        },
+        {
+          "op": "add",
+          "args": [
+            363,
+            367
+          ]
+        },
+        {
+          "op": "input",
+          "name": "ang_5_6"
+        },
+        {
+          "op": "input",
+          "name": "ang_1_6"
+        },
+        {
+          "op": "neg",
+          "args": [
+            370
+          ]
+        },
+        {
+          "op": "input",
+          "name": "sq_2_3"
+        },
+        {
+          "op": "input",
+          "name": "sq_3_4"
+        },
+        {
+          "op": "input",
+          "name": "ang_5_6"
+        },
+        {
+          "op": "input",
+          "name": "sq_2_6"
+        },
+        {
+          "op": "neg",
+          "args": [
+            375
+          ]
+        },
+        {
+          "op": "mul",
+          "args": [
+            374,
+            376
+          ]
+        },
+        {
+          "op": "input",
+          "name": "ang_1_5"
+        },
+        {
+          "op": "neg",
+          "args": [
+            378
+          ]
+        },
+        {
+          "op": "input",
+          "name": "sq_1_2"
+        },
+        {
+          "op": "mul",
+          "args": [
+            379,
+            380
+          ]
+        },
+        {
+          "op": "add",
+          "args": [
+            377,
+            381
+          ]
+        },
+        {
+          "op": "input",
+          "name": "ang_1_5"
+        },
+        {
+          "op": "input",
+          "name": "sq_4_5"
+        },
+        {
+          "op": "neg",
+          "args": [
+            384
+          ]
         },
         {
           "op": "mul",
           "args": [
             383,
-            384
+            385
           ]
         },
         {
           "op": "input",
-          "name": "ang_2_6"
+          "name": "ang_1_6"
         },
         {
           "op": "input",
-          "name": "sq_5_6"
+          "name": "sq_4_6"
         },
         {
           "op": "neg",
           "args": [
-            387
-          ]
-        },
-        {
-          "op": "mul",
-          "args": [
-            386,
             388
           ]
         },
         {
-          "op": "add",
+          "op": "mul",
           "args": [
-            385,
+            387,
             389
           ]
         },
         {
-          "op": "input",
-          "name": "ang_4_6"
-        },
-        {
-          "op": "input",
-          "name": "sq_1_6"
-        },
-        {
-          "op": "neg",
-          "args": [
-            392
-          ]
-        },
-        {
-          "op": "mul",
-          "args": [
-            391,
-            393
-          ]
-        },
-        {
-          "op": "input",
-          "name": "ang_4_5"
-        },
-        {
-          "op": "input",
-          "name": "sq_1_5"
-        },
-        {
-          "op": "neg",
-          "args": [
-            396
-          ]
-        },
-        {
-          "op": "mul",
-          "args": [
-            395,
-            397
-          ]
-        },
-        {
           "op": "add",
           "args": [
-            394,
-            398
-          ]
-        },
-        {
-          "op": "mul",
-          "args": [
-            375,
-            376
-          ]
-        },
-        {
-          "op": "mul",
-          "args": [
-            400,
-            378
-          ]
-        },
-        {
-          "op": "mul",
-          "args": [
-            401,
-            379
-          ]
-        },
-        {
-          "op": "mul",
-          "args": [
-            402,
-            381
-          ]
-        },
-        {
-          "op": "mul",
-          "args": [
-            403,
+            386,
             390
           ]
         },
         {
           "op": "mul",
           "args": [
-            404,
-            399
+            368,
+            369
+          ]
+        },
+        {
+          "op": "mul",
+          "args": [
+            392,
+            371
+          ]
+        },
+        {
+          "op": "mul",
+          "args": [
+            393,
+            372
+          ]
+        },
+        {
+          "op": "mul",
+          "args": [
+            394,
+            373
+          ]
+        },
+        {
+          "op": "mul",
+          "args": [
+            395,
+            382
+          ]
+        },
+        {
+          "op": "mul",
+          "args": [
+            396,
+            391
           ]
         },
         {
           "op": "div",
           "args": [
-            361,
-            405
+            354,
+            397
           ]
         },
         {
           "op": "add",
           "args": [
-            303,
-            352
+            294,
+            346
           ]
         },
         {
-          "op": "sub",
+          "op": "add",
           "args": [
-            407,
-            406
+            399,
+            398
           ]
         }
       ],
       "outputs": [
         90,
         246,
-        408
+        400
       ]
     }
   }

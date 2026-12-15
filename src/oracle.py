@@ -322,13 +322,36 @@ def eval_nmhv_125(kin: SpinorKinematics) -> int:
     return eval_nmhv_124(kin_ref)
 
 
-def eval_tier3_nmhv_all_sectors(kin: SpinorKinematics) -> Tuple[int, int, int]:
-    """Evaluate all three inequivalent 6-gluon NMHV helicity sectors."""
-    return (eval_nmhv_123(kin), eval_nmhv_124(kin), eval_nmhv_125(kin))
+def eval_nmhv_135(kin: SpinorKinematics) -> int:
+    """Closed-form Z_3-symmetric 3-term formula for A_6(1-, 2+, 3-, 4+, 5-, 6+)."""
+    p = kin.p
+    ang, sq = kin.ang, kin.sq
+
+    b_1_23_4 = kin.bra_P_ket(1, (2, 3), 4)
+    b_3_12_6 = kin.bra_P_ket(3, (1, 2), 6)
+    b_3_45_6 = kin.bra_P_ket(3, (4, 5), 6)
+    b_5_34_2 = kin.bra_P_ket(5, (3, 4), 2)
+    b_5_61_2 = kin.bra_P_ket(5, (6, 1), 2)
+    b_1_56_4 = kin.bra_P_ket(1, (5, 6), 4)
+
+    t1_den = (kin.s3(1, 2, 3) * ang(1, 2) * ang(2, 3) * sq(4, 5) * sq(5, 6) * b_1_23_4 * b_3_12_6) % p
+    t1 = (pow(ang(1, 3), 4, p) * pow(sq(4, 6), 4, p) * mod_inv(t1_den, p)) % p
+
+    t2_den = (kin.s3(3, 4, 5) * ang(3, 4) * ang(4, 5) * sq(6, 1) * sq(1, 2) * b_3_45_6 * b_5_34_2) % p
+    t2 = (pow(ang(3, 5), 4, p) * pow(sq(6, 2), 4, p) * mod_inv(t2_den, p)) % p
+
+    t3_den = (kin.s3(5, 6, 1) * ang(5, 6) * ang(6, 1) * sq(2, 3) * sq(3, 4) * b_5_61_2 * b_1_56_4) % p
+    t3 = (pow(ang(5, 1), 4, p) * pow(sq(2, 4), 4, p) * mod_inv(t3_den, p)) % p
+
+    return (t1 + t2 + t3) % p
+
+
+def eval_tier2_nmhv_all_sectors(kin: SpinorKinematics) -> Tuple[int, int, int]:
+    """Evaluate all three dihedral-inequivalent 6-gluon NMHV helicity sectors ({1,2,3}, {1,2,4}, {1,3,5})."""
+    return (eval_nmhv_123(kin), eval_nmhv_124(kin), eval_nmhv_135(kin))
 
 
 ORACLE_BY_TIER: Dict[str, Callable[[SpinorKinematics], Tuple[int, ...]]] = {
-    "tier1_mhv_single": lambda kin: (eval_tier1_mhv(kin),),
-    "tier2_nmhv_split": lambda kin: (eval_tier2_nmhv_split(kin),),
-    "tier3_nmhv_all_sectors": eval_tier3_nmhv_all_sectors,
+    "tier1_nmhv_135": lambda kin: (eval_nmhv_135(kin),),
+    "tier2_nmhv_all_sectors": eval_tier2_nmhv_all_sectors,
 }

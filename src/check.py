@@ -21,9 +21,8 @@ from src.slp import SLPValidationError, compute_metrics, evaluate_slp, validate_
 
 BENCHMARK_ID = "six-gluon-amplitude-slp-v1"
 EXPECTED_OUTPUTS: Dict[str, int] = {
-    "tier1_mhv_single": 1,
-    "tier2_nmhv_split": 1,
-    "tier3_nmhv_all_sectors": 3,
+    "tier1_nmhv_135": 1,
+    "tier2_nmhv_all_sectors": 3,
 }
 DEFAULT_POINTS_PER_PRIME = 64
 
@@ -149,11 +148,25 @@ def main(argv: List[str] | None = None) -> int:
         default=0,
         help="Starting kinematic seed (default: 0; use a non-zero seed for fresh withheld-seed checks)",
     )
+    parser.add_argument(
+        "--primes",
+        type=str,
+        default=None,
+        help="Optional comma-separated list of primes to verify modulo (default: 3 built-in primes)",
+    )
     args = parser.parse_args(argv)
+
+    primes = (
+        tuple(int(p.strip()) for p in args.primes.split(",") if p.strip())
+        if args.primes
+        else PRIMES
+    )
 
     try:
         data = json.loads(args.submission_path.read_text(encoding="utf-8"))
-        report = verify_submission(data, points_per_prime=args.points, start_seed=args.seed)
+        report = verify_submission(
+            data, points_per_prime=args.points, primes=primes, start_seed=args.seed
+        )
     except (OSError, json.JSONDecodeError, VerificationError) as exc:
         print(f"FAIL: {exc}", file=sys.stderr)
         return 1
