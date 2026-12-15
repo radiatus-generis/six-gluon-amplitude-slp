@@ -1,0 +1,1090 @@
+{
+  "benchmark_id": "six-gluon-amplitude-slp-v1",
+  "submissions": {
+    "tier1_mhv_single": {
+      "nodes": [
+        {
+          "op": "input",
+          "name": "ang_1_2"
+        },
+        {
+          "op": "mul",
+          "args": [
+            0,
+            0
+          ]
+        },
+        {
+          "op": "input",
+          "name": "ang_2_3"
+        },
+        {
+          "op": "input",
+          "name": "ang_3_4"
+        },
+        {
+          "op": "input",
+          "name": "ang_4_5"
+        },
+        {
+          "op": "input",
+          "name": "ang_5_6"
+        },
+        {
+          "op": "input",
+          "name": "ang_1_6"
+        },
+        {
+          "op": "mul",
+          "args": [
+            0,
+            1
+          ]
+        },
+        {
+          "op": "mul",
+          "args": [
+            2,
+            3
+          ]
+        },
+        {
+          "op": "mul",
+          "args": [
+            4,
+            8
+          ]
+        },
+        {
+          "op": "mul",
+          "args": [
+            5,
+            9
+          ]
+        },
+        {
+          "op": "mul",
+          "args": [
+            6,
+            10
+          ]
+        },
+        {
+          "op": "div",
+          "args": [
+            7,
+            11
+          ]
+        },
+        {
+          "op": "neg",
+          "args": [
+            12
+          ]
+        }
+      ],
+      "outputs": [
+        13
+      ]
+    },
+    "tier2_nmhv_split": {
+      "nodes": [
+        {
+          "op": "input",
+          "name": "ang_1_2"
+        },
+        {
+          "op": "input",
+          "name": "sq_2_4"
+        },
+        {
+          "op": "mul",
+          "args": [
+            0,
+            1
+          ]
+        },
+        {
+          "op": "input",
+          "name": "ang_1_3"
+        },
+        {
+          "op": "input",
+          "name": "sq_3_4"
+        },
+        {
+          "op": "mul",
+          "args": [
+            3,
+            4
+          ]
+        },
+        {
+          "op": "add",
+          "args": [
+            2,
+            5
+          ]
+        },
+        {
+          "op": "input",
+          "name": "ang_1_5"
+        },
+        {
+          "op": "input",
+          "name": "sq_1_2"
+        },
+        {
+          "op": "mul",
+          "args": [
+            7,
+            8
+          ]
+        },
+        {
+          "op": "input",
+          "name": "ang_5_6"
+        },
+        {
+          "op": "input",
+          "name": "sq_2_6"
+        },
+        {
+          "op": "mul",
+          "args": [
+            10,
+            11
+          ]
+        },
+        {
+          "op": "add",
+          "args": [
+            9,
+            12
+          ]
+        },
+        {
+          "op": "input",
+          "name": "sq_1_5"
+        },
+        {
+          "op": "mul",
+          "args": [
+            7,
+            14
+          ]
+        },
+        {
+          "op": "input",
+          "name": "sq_5_6"
+        },
+        {
+          "op": "mul",
+          "args": [
+            10,
+            16
+          ]
+        },
+        {
+          "op": "add",
+          "args": [
+            15,
+            17
+          ]
+        },
+        {
+          "op": "input",
+          "name": "ang_1_6"
+        },
+        {
+          "op": "input",
+          "name": "sq_1_6"
+        },
+        {
+          "op": "mul",
+          "args": [
+            19,
+            20
+          ]
+        },
+        {
+          "op": "add",
+          "args": [
+            18,
+            21
+          ]
+        },
+        {
+          "op": "mul",
+          "args": [
+            3,
+            20
+          ]
+        },
+        {
+          "op": "input",
+          "name": "ang_2_3"
+        },
+        {
+          "op": "mul",
+          "args": [
+            11,
+            24
+          ]
+        },
+        {
+          "op": "add",
+          "args": [
+            23,
+            25
+          ]
+        },
+        {
+          "op": "mul",
+          "args": [
+            0,
+            8
+          ]
+        },
+        {
+          "op": "input",
+          "name": "ang_2_6"
+        },
+        {
+          "op": "mul",
+          "args": [
+            11,
+            28
+          ]
+        },
+        {
+          "op": "add",
+          "args": [
+            27,
+            29
+          ]
+        },
+        {
+          "op": "add",
+          "args": [
+            21,
+            30
+          ]
+        },
+        {
+          "op": "mul",
+          "args": [
+            6,
+            6
+          ]
+        },
+        {
+          "op": "mul",
+          "args": [
+            6,
+            32
+          ]
+        },
+        {
+          "op": "mul",
+          "args": [
+            26,
+            26
+          ]
+        },
+        {
+          "op": "mul",
+          "args": [
+            26,
+            34
+          ]
+        },
+        {
+          "op": "input",
+          "name": "sq_2_3"
+        },
+        {
+          "op": "mul",
+          "args": [
+            22,
+            36
+          ]
+        },
+        {
+          "op": "mul",
+          "args": [
+            10,
+            19
+          ]
+        },
+        {
+          "op": "mul",
+          "args": [
+            4,
+            38
+          ]
+        },
+        {
+          "op": "mul",
+          "args": [
+            37,
+            39
+          ]
+        },
+        {
+          "op": "input",
+          "name": "ang_3_4"
+        },
+        {
+          "op": "mul",
+          "args": [
+            31,
+            41
+          ]
+        },
+        {
+          "op": "input",
+          "name": "ang_4_5"
+        },
+        {
+          "op": "mul",
+          "args": [
+            8,
+            20
+          ]
+        },
+        {
+          "op": "mul",
+          "args": [
+            43,
+            44
+          ]
+        },
+        {
+          "op": "mul",
+          "args": [
+            42,
+            45
+          ]
+        },
+        {
+          "op": "div",
+          "args": [
+            33,
+            40
+          ]
+        },
+        {
+          "op": "div",
+          "args": [
+            35,
+            46
+          ]
+        },
+        {
+          "op": "add",
+          "args": [
+            47,
+            48
+          ]
+        },
+        {
+          "op": "div",
+          "args": [
+            49,
+            13
+          ]
+        }
+      ],
+      "outputs": [
+        50
+      ]
+    },
+    "tier3_nmhv_all_sectors": {
+      "nodes": [
+        {
+          "op": "input",
+          "name": "ang_1_3"
+        },
+        {
+          "op": "input",
+          "name": "sq_1_6"
+        },
+        {
+          "op": "mul",
+          "args": [
+            0,
+            1
+          ]
+        },
+        {
+          "op": "input",
+          "name": "ang_2_3"
+        },
+        {
+          "op": "input",
+          "name": "sq_2_6"
+        },
+        {
+          "op": "mul",
+          "args": [
+            3,
+            4
+          ]
+        },
+        {
+          "op": "add",
+          "args": [
+            2,
+            5
+          ]
+        },
+        {
+          "op": "input",
+          "name": "ang_1_5"
+        },
+        {
+          "op": "input",
+          "name": "sq_1_2"
+        },
+        {
+          "op": "mul",
+          "args": [
+            7,
+            8
+          ]
+        },
+        {
+          "op": "input",
+          "name": "ang_5_6"
+        },
+        {
+          "op": "mul",
+          "args": [
+            4,
+            10
+          ]
+        },
+        {
+          "op": "add",
+          "args": [
+            9,
+            11
+          ]
+        },
+        {
+          "op": "input",
+          "name": "ang_1_2"
+        },
+        {
+          "op": "input",
+          "name": "sq_2_4"
+        },
+        {
+          "op": "mul",
+          "args": [
+            13,
+            14
+          ]
+        },
+        {
+          "op": "input",
+          "name": "sq_3_4"
+        },
+        {
+          "op": "mul",
+          "args": [
+            0,
+            16
+          ]
+        },
+        {
+          "op": "add",
+          "args": [
+            15,
+            17
+          ]
+        },
+        {
+          "op": "const",
+          "value": 1
+        },
+        {
+          "op": "div",
+          "args": [
+            19,
+            12
+          ]
+        },
+        {
+          "op": "mul",
+          "args": [
+            8,
+            13
+          ]
+        },
+        {
+          "op": "input",
+          "name": "ang_2_6"
+        },
+        {
+          "op": "mul",
+          "args": [
+            4,
+            22
+          ]
+        },
+        {
+          "op": "add",
+          "args": [
+            21,
+            23
+          ]
+        },
+        {
+          "op": "input",
+          "name": "ang_1_6"
+        },
+        {
+          "op": "mul",
+          "args": [
+            1,
+            25
+          ]
+        },
+        {
+          "op": "add",
+          "args": [
+            24,
+            26
+          ]
+        },
+        {
+          "op": "mul",
+          "args": [
+            8,
+            27
+          ]
+        },
+        {
+          "op": "input",
+          "name": "ang_3_4"
+        },
+        {
+          "op": "input",
+          "name": "ang_4_5"
+        },
+        {
+          "op": "mul",
+          "args": [
+            29,
+            30
+          ]
+        },
+        {
+          "op": "mul",
+          "args": [
+            1,
+            31
+          ]
+        },
+        {
+          "op": "mul",
+          "args": [
+            28,
+            32
+          ]
+        },
+        {
+          "op": "div",
+          "args": [
+            20,
+            33
+          ]
+        },
+        {
+          "op": "div",
+          "args": [
+            34,
+            6
+          ]
+        },
+        {
+          "op": "input",
+          "name": "sq_1_5"
+        },
+        {
+          "op": "mul",
+          "args": [
+            7,
+            36
+          ]
+        },
+        {
+          "op": "input",
+          "name": "sq_5_6"
+        },
+        {
+          "op": "mul",
+          "args": [
+            10,
+            38
+          ]
+        },
+        {
+          "op": "add",
+          "args": [
+            37,
+            39
+          ]
+        },
+        {
+          "op": "add",
+          "args": [
+            26,
+            40
+          ]
+        },
+        {
+          "op": "mul",
+          "args": [
+            16,
+            41
+          ]
+        },
+        {
+          "op": "input",
+          "name": "sq_2_3"
+        },
+        {
+          "op": "mul",
+          "args": [
+            10,
+            25
+          ]
+        },
+        {
+          "op": "mul",
+          "args": [
+            43,
+            44
+          ]
+        },
+        {
+          "op": "mul",
+          "args": [
+            42,
+            45
+          ]
+        },
+        {
+          "op": "div",
+          "args": [
+            20,
+            46
+          ]
+        },
+        {
+          "op": "div",
+          "args": [
+            47,
+            18
+          ]
+        },
+        {
+          "op": "mul",
+          "args": [
+            3,
+            43
+          ]
+        },
+        {
+          "op": "add",
+          "args": [
+            21,
+            49
+          ]
+        },
+        {
+          "op": "input",
+          "name": "sq_1_3"
+        },
+        {
+          "op": "mul",
+          "args": [
+            0,
+            51
+          ]
+        },
+        {
+          "op": "add",
+          "args": [
+            50,
+            52
+          ]
+        },
+        {
+          "op": "mul",
+          "args": [
+            38,
+            53
+          ]
+        },
+        {
+          "op": "input",
+          "name": "sq_4_5"
+        },
+        {
+          "op": "mul",
+          "args": [
+            3,
+            55
+          ]
+        },
+        {
+          "op": "mul",
+          "args": [
+            54,
+            56
+          ]
+        },
+        {
+          "op": "mul",
+          "args": [
+            6,
+            18
+          ]
+        },
+        {
+          "op": "mul",
+          "args": [
+            57,
+            58
+          ]
+        },
+        {
+          "op": "div",
+          "args": [
+            19,
+            59
+          ]
+        },
+        {
+          "op": "mul",
+          "args": [
+            6,
+            6
+          ]
+        },
+        {
+          "op": "mul",
+          "args": [
+            6,
+            61
+          ]
+        },
+        {
+          "op": "mul",
+          "args": [
+            34,
+            62
+          ]
+        },
+        {
+          "op": "mul",
+          "args": [
+            18,
+            18
+          ]
+        },
+        {
+          "op": "mul",
+          "args": [
+            18,
+            64
+          ]
+        },
+        {
+          "op": "mul",
+          "args": [
+            47,
+            65
+          ]
+        },
+        {
+          "op": "add",
+          "args": [
+            63,
+            66
+          ]
+        },
+        {
+          "op": "mul",
+          "args": [
+            13,
+            13
+          ]
+        },
+        {
+          "op": "mul",
+          "args": [
+            13,
+            68
+          ]
+        },
+        {
+          "op": "mul",
+          "args": [
+            60,
+            69
+          ]
+        },
+        {
+          "op": "input",
+          "name": "ang_1_4"
+        },
+        {
+          "op": "mul",
+          "args": [
+            1,
+            71
+          ]
+        },
+        {
+          "op": "input",
+          "name": "ang_2_4"
+        },
+        {
+          "op": "mul",
+          "args": [
+            4,
+            73
+          ]
+        },
+        {
+          "op": "add",
+          "args": [
+            72,
+            74
+          ]
+        },
+        {
+          "op": "mul",
+          "args": [
+            75,
+            75
+          ]
+        },
+        {
+          "op": "mul",
+          "args": [
+            76,
+            76
+          ]
+        },
+        {
+          "op": "mul",
+          "args": [
+            35,
+            77
+          ]
+        },
+        {
+          "op": "mul",
+          "args": [
+            13,
+            43
+          ]
+        },
+        {
+          "op": "mul",
+          "args": [
+            16,
+            71
+          ]
+        },
+        {
+          "op": "sub",
+          "args": [
+            80,
+            79
+          ]
+        },
+        {
+          "op": "mul",
+          "args": [
+            81,
+            81
+          ]
+        },
+        {
+          "op": "mul",
+          "args": [
+            82,
+            82
+          ]
+        },
+        {
+          "op": "mul",
+          "args": [
+            48,
+            83
+          ]
+        },
+        {
+          "op": "mul",
+          "args": [
+            38,
+            38
+          ]
+        },
+        {
+          "op": "mul",
+          "args": [
+            85,
+            85
+          ]
+        },
+        {
+          "op": "mul",
+          "args": [
+            70,
+            86
+          ]
+        },
+        {
+          "op": "add",
+          "args": [
+            78,
+            84
+          ]
+        },
+        {
+          "op": "add",
+          "args": [
+            87,
+            88
+          ]
+        },
+        {
+          "op": "mul",
+          "args": [
+            1,
+            7
+          ]
+        },
+        {
+          "op": "input",
+          "name": "ang_2_5"
+        },
+        {
+          "op": "mul",
+          "args": [
+            4,
+            91
+          ]
+        },
+        {
+          "op": "add",
+          "args": [
+            90,
+            92
+          ]
+        },
+        {
+          "op": "mul",
+          "args": [
+            93,
+            93
+          ]
+        },
+        {
+          "op": "mul",
+          "args": [
+            94,
+            94
+          ]
+        },
+        {
+          "op": "mul",
+          "args": [
+            35,
+            95
+          ]
+        },
+        {
+          "op": "mul",
+          "args": [
+            7,
+            16
+          ]
+        },
+        {
+          "op": "mul",
+          "args": [
+            97,
+            97
+          ]
+        },
+        {
+          "op": "mul",
+          "args": [
+            98,
+            98
+          ]
+        },
+        {
+          "op": "mul",
+          "args": [
+            48,
+            99
+          ]
+        },
+        {
+          "op": "input",
+          "name": "sq_4_6"
+        },
+        {
+          "op": "mul",
+          "args": [
+            101,
+            101
+          ]
+        },
+        {
+          "op": "mul",
+          "args": [
+            102,
+            102
+          ]
+        },
+        {
+          "op": "mul",
+          "args": [
+            70,
+            103
+          ]
+        },
+        {
+          "op": "add",
+          "args": [
+            96,
+            100
+          ]
+        },
+        {
+          "op": "add",
+          "args": [
+            104,
+            105
+          ]
+        }
+      ],
+      "outputs": [
+        67,
+        89,
+        106
+      ]
+    }
+  }
+}

@@ -1,0 +1,138 @@
+{
+  "benchmark_id": "six-gluon-amplitude-slp-v1",
+  "description": "Minimal-Operation Straight-Line Program (SLP) Evaluation of Six-Gluon Tree-Level Scattering Amplitudes in 4D Spinor-Helicity Variables over F_p.",
+  "primes": [
+    2305843009213693951,
+    2147483647,
+    2147483629
+  ],
+  "points_per_prime": 64,
+  "primitive_inputs": [
+    "ang_1_2",
+    "ang_1_3",
+    "ang_1_4",
+    "ang_1_5",
+    "ang_1_6",
+    "ang_2_3",
+    "ang_2_4",
+    "ang_2_5",
+    "ang_2_6",
+    "ang_3_4",
+    "ang_3_5",
+    "ang_3_6",
+    "ang_4_5",
+    "ang_4_6",
+    "ang_5_6",
+    "sq_1_2",
+    "sq_1_3",
+    "sq_1_4",
+    "sq_1_5",
+    "sq_1_6",
+    "sq_2_3",
+    "sq_2_4",
+    "sq_2_5",
+    "sq_2_6",
+    "sq_3_4",
+    "sq_3_5",
+    "sq_3_6",
+    "sq_4_5",
+    "sq_4_6",
+    "sq_5_6"
+  ],
+  "tiers": [
+    {
+      "tier_id": "tier1_mhv_single",
+      "title": "Six-Gluon MHV Amplitude (Parke-Taylor)",
+      "helicities": [
+        [
+          -1,
+          -1,
+          1,
+          1,
+          1,
+          1
+        ]
+      ],
+      "num_outputs": 1,
+      "baseline_metrics": {
+        "num_mul_div": 8,
+        "num_add_sub": 0,
+        "circuit_depth": 6
+      },
+      "target_mul_div": 7,
+      "challenger_metrics": {
+        "num_mul_div": 7,
+        "num_add_sub": 0,
+        "circuit_depth": 6
+      }
+    },
+    {
+      "tier_id": "tier2_nmhv_split",
+      "title": "Split-Helicity Six-Gluon NMHV Amplitude (2-Term BCFW)",
+      "helicities": [
+        [
+          -1,
+          -1,
+          -1,
+          1,
+          1,
+          1
+        ]
+      ],
+      "num_outputs": 1,
+      "baseline_metrics": {
+        "num_mul_div": 30,
+        "num_add_sub": 9,
+        "circuit_depth": 11
+      },
+      "target_mul_div": 26,
+      "challenger_metrics": {
+        "num_mul_div": 26,
+        "num_add_sub": 8,
+        "circuit_depth": 8
+      }
+    },
+    {
+      "tier_id": "tier3_nmhv_all_sectors",
+      "title": "Joint Evaluation of All Three Inequivalent Six-Gluon NMHV Sectors",
+      "helicities": [
+        [
+          -1,
+          -1,
+          -1,
+          1,
+          1,
+          1
+        ],
+        [
+          -1,
+          -1,
+          1,
+          -1,
+          1,
+          1
+        ],
+        [
+          -1,
+          -1,
+          1,
+          1,
+          -1,
+          1
+        ]
+      ],
+      "num_outputs": 3,
+      "baseline_metrics": {
+        "num_mul_div": 136,
+        "num_add_sub": 41,
+        "circuit_depth": 13
+      },
+      "target_mul_div": 66,
+      "challenger_metrics": {
+        "num_mul_div": 66,
+        "num_add_sub": 17,
+        "circuit_depth": 10
+      }
+    }
+  ]
+}
