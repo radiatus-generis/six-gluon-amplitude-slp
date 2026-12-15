@@ -75,3 +75,9 @@ OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 -m src.check 
 # Run full unit & integration test suite
 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 -m unittest discover -s tests -v
 ```
+
+## 6. License & Attribution
+
+- **Code:** Licensed under the [Apache License, Version 2.0](LICENSE) (`Apache-2.0`).
+- **Benchmark text & documentation:** Licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+- **Contributor:** `Demetrio Belenky | Independent researcher | radiatus-generis | solver`
