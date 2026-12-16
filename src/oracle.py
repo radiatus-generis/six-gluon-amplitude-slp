@@ -12,9 +12,15 @@ Conventions:
 
 from __future__ import annotations
 
+from fractions import Fraction
 from typing import Callable, Dict, List, Sequence, Tuple
 
-from src.kinematics import SpinorKinematics, bracket, mod_inv
+from src.kinematics import (
+    RationalSpinorKinematics,
+    SpinorKinematics,
+    bracket,
+    mod_inv,
+)
 
 Helicity = int  # +1 or -1
 
@@ -346,12 +352,79 @@ def eval_nmhv_135(kin: SpinorKinematics) -> int:
     return (t1 + t2 + t3) % p
 
 
-def eval_tier2_nmhv_all_sectors(kin: SpinorKinematics) -> Tuple[int, int, int]:
-    """Evaluate all three dihedral-inequivalent 6-gluon NMHV helicity sectors ({1,2,3}, {1,2,4}, {1,3,5})."""
-    return (eval_nmhv_123(kin), eval_nmhv_124(kin), eval_nmhv_135(kin))
+def eval_tier2_nmhv_123_124(kin: SpinorKinematics) -> Tuple[int, int]:
+    """Evaluate the two remaining dihedral-inequivalent 6-gluon NMHV sectors ({1,2,3}, {1,2,4})."""
+    return (eval_nmhv_123(kin), eval_nmhv_124(kin))
+
+
+def eval_nmhv_123_rational(kin: RationalSpinorKinematics) -> Fraction:
+    """Exact Q evaluator for A_6(1-, 2-, 3-, 4+, 5+, 6+) ([3,4>-shift)."""
+    ang, sq = kin.ang, kin.sq
+    b_1_23_4 = kin.bra_P_ket(1, (2, 3), 4)
+    b_5_34_2 = kin.bra_P_ket(5, (3, 4), 2)
+    t1_den = kin.s3(2, 3, 4) * sq(2, 3) * sq(3, 4) * ang(5, 6) * ang(6, 1) * b_5_34_2
+    t2_den = kin.s3(3, 4, 5) * ang(3, 4) * ang(4, 5) * sq(6, 1) * sq(1, 2) * b_5_34_2
+    if t1_den == 0 or t2_den == 0:
+        raise ZeroDivisionError("Zero denominator in Q oracle for {1,2,3}")
+    t1 = (b_1_23_4**3) / t1_den
+    t2 = (kin.bra_P_ket(3, (4, 5), 6) ** 3) / t2_den
+    return t1 + t2
+
+
+def eval_nmhv_124_rational(kin: RationalSpinorKinematics) -> Fraction:
+    """Exact Q evaluator for A_6(1-, 2-, 3+, 4-, 5+, 6+) ([1,6>-shift)."""
+    ang, sq = kin.ang, kin.sq
+    b_4_12_6 = kin.bra_P_ket(4, (1, 2), 6)
+    b_3_12_6 = kin.bra_P_ket(3, (1, 2), 6)
+    b_5_34_2 = kin.bra_P_ket(5, (3, 4), 2)
+    b_1_23_4 = kin.bra_P_ket(1, (2, 3), 4)
+    b_1_56_3 = kin.bra_P_ket(1, (5, 6), 3)
+
+    t1_den = kin.s3(3, 4, 5) * sq(1, 2) * sq(1, 6) * ang(3, 4) * ang(4, 5) * b_3_12_6 * b_5_34_2
+    t2_den = kin.s3(1, 2, 3) * ang(2, 3) * sq(4, 5) * b_3_12_6 * b_1_23_4
+    t3_den = kin.s3(5, 6, 1) * ang(1, 6) * ang(5, 6) * sq(2, 3) * sq(3, 4) * b_1_23_4 * b_5_34_2
+    if t1_den == 0 or t2_den == 0 or t3_den == 0:
+        raise ZeroDivisionError("Zero denominator in Q oracle for {1,2,4}")
+
+    t1 = (b_4_12_6**4) / t1_den
+    t2 = ((ang(1, 2) ** 3) * (sq(5, 6) ** 3)) / t2_den
+    t3 = (b_1_56_3**4) / t3_den
+    return t1 + t2 - t3
+
+
+def eval_nmhv_135_rational(kin: RationalSpinorKinematics) -> Fraction:
+    """Exact Q evaluator for A_6(1-, 2+, 3-, 4+, 5-, 6+)."""
+    ang, sq = kin.ang, kin.sq
+    b_1_23_4 = kin.bra_P_ket(1, (2, 3), 4)
+    b_3_12_6 = kin.bra_P_ket(3, (1, 2), 6)
+    b_3_45_6 = kin.bra_P_ket(3, (4, 5), 6)
+    b_5_34_2 = kin.bra_P_ket(5, (3, 4), 2)
+    b_5_61_2 = kin.bra_P_ket(5, (6, 1), 2)
+    b_1_56_4 = kin.bra_P_ket(1, (5, 6), 4)
+
+    t1_den = kin.s3(1, 2, 3) * ang(1, 2) * ang(2, 3) * sq(4, 5) * sq(5, 6) * b_1_23_4 * b_3_12_6
+    t2_den = kin.s3(3, 4, 5) * ang(3, 4) * ang(4, 5) * sq(6, 1) * sq(1, 2) * b_3_45_6 * b_5_34_2
+    t3_den = kin.s3(5, 6, 1) * ang(5, 6) * ang(6, 1) * sq(2, 3) * sq(3, 4) * b_5_61_2 * b_1_56_4
+    if t1_den == 0 or t2_den == 0 or t3_den == 0:
+        raise ZeroDivisionError("Zero denominator in Q oracle for {1,3,5}")
+
+    t1 = ((ang(1, 3) ** 4) * (sq(4, 6) ** 4)) / t1_den
+    t2 = ((ang(3, 5) ** 4) * (sq(6, 2) ** 4)) / t2_den
+    t3 = ((ang(5, 1) ** 4) * (sq(2, 4) ** 4)) / t3_den
+    return t1 + t2 + t3
 
 
 ORACLE_BY_TIER: Dict[str, Callable[[SpinorKinematics], Tuple[int, ...]]] = {
     "tier1_nmhv_135": lambda kin: (eval_nmhv_135(kin),),
-    "tier2_nmhv_all_sectors": eval_tier2_nmhv_all_sectors,
+    "tier2_nmhv_123_124": eval_tier2_nmhv_123_124,
+}
+
+ORACLE_RATIONAL_BY_TIER: Dict[
+    str, Callable[[RationalSpinorKinematics], Tuple[Fraction, ...]]
+] = {
+    "tier1_nmhv_135": lambda kin: (eval_nmhv_135_rational(kin),),
+    "tier2_nmhv_123_124": lambda kin: (
+        eval_nmhv_123_rational(kin),
+        eval_nmhv_124_rational(kin),
+    ),
 }

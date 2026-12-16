@@ -1,10 +1,10 @@
 """Deterministic verifier for six-gluon-amplitude-slp-v1 submissions.
 
-Checks DAG acyclicity, opcode/operand bounds, finite-field division safety, and
-exact finite-field agreement against the F_p oracle across deterministic kinematic
-points over three large primes (p_1 = 2^61-1, p_2 = 2^31-1, p_3 = 2^31-19) on the
-exact 6-particle momentum-conservation variety (multi-prime finite-field agreement
-rather than a formal symbolic denominator-cleared identity proof).
+Checks DAG acyclicity, opcode/operand bounds, integer constant magnitude bounds
+(|c| <= 1_000_000), finite-field division safety, exact finite-field agreement
+against the F_p oracle across the 3 deterministic reference primes plus fresh
+randomized 61-bit primes (via secrets/os.urandom), and exact rational evaluation
+over Q (fractions.Fraction) on the 6-particle momentum-conservation variety.
 """
 
 from __future__ import annotations
@@ -15,30 +15,56 @@ import sys
 from pathlib import Path
 from typing import Any, Dict, List, Tuple
 
-from src.kinematics import PRIMES, sample_kinematics
-from src.oracle import ORACLE_BY_TIER
-from src.slp import SLPValidationError, compute_metrics, evaluate_slp, validate_slp
+from src.kinematics import (
+    PRIMES,
+    random_61bit_prime,
+    sample_kinematics,
+    sample_kinematics_rational,
+)
+from src.oracle import ORACLE_BY_TIER, ORACLE_RATIONAL_BY_TIER
+from src.slp import (
+    SLPValidationError,
+    compute_metrics,
+    evaluate_slp,
+    evaluate_slp_rational,
+    validate_slp,
+)
 
 BENCHMARK_ID = "six-gluon-amplitude-slp-v1"
 EXPECTED_OUTPUTS: Dict[str, int] = {
     "tier1_nmhv_135": 1,
-    "tier2_nmhv_all_sectors": 3,
+    "tier2_nmhv_123_124": 2,
 }
 DEFAULT_POINTS_PER_PRIME = 64
+DEFAULT_RANDOM_PRIMES = 2
+DEFAULT_RATIONAL_POINTS = 8
 
 
 class VerificationError(Exception):
     """Raised when a submission fails structural, division-safety, or oracle checks."""
 
 
+def _resolve_primes(
+    primes: Tuple[int, ...] | None, random_primes: int
+) -> Tuple[int, ...]:
+    if primes is not None:
+        return primes
+    chosen = list(PRIMES)
+    for _ in range(random_primes):
+        chosen.append(random_61bit_prime(exclude=chosen))
+    return tuple(chosen)
+
+
 def verify_tier(
     tier_id: str,
     slp: Dict[str, Any],
     points_per_prime: int = DEFAULT_POINTS_PER_PRIME,
-    primes: Tuple[int, ...] = PRIMES,
+    primes: Tuple[int, ...] | None = None,
     start_seed: int = 0,
+    random_primes: int = DEFAULT_RANDOM_PRIMES,
+    rational_points: int = DEFAULT_RATIONAL_POINTS,
 ) -> Dict[str, Any]:
-    """Verify a single tier's SLP against exact F_p oracle agreement and return metrics."""
+    """Verify a single tier's SLP against F_p and exact Q oracles and return metrics."""
     if tier_id not in ORACLE_BY_TIER:
         raise VerificationError(f"Unknown tier_id: {tier_id!r}")
 
@@ -48,10 +74,11 @@ def verify_tier(
     except SLPValidationError as exc:
         raise VerificationError(f"[{tier_id}] Structural validation failed: {exc}") from exc
 
+    active_primes = _resolve_primes(primes, random_primes)
     oracle_fn = ORACLE_BY_TIER[tier_id]
     checked_points = 0
 
-    for p in primes:
+    for p in active_primes:
         valid_for_p = 0
         seed = start_seed
         while valid_for_p < points_per_prime:
@@ -79,11 +106,40 @@ def verify_tier(
                 )
             checked_points += 1
 
+    # Exact Q (fractions.Fraction) evaluation to close prime-independence / CRT loopholes
+    oracle_q_fn = ORACLE_RATIONAL_BY_TIER[tier_id]
+    checked_rational_points = 0
+    q_seed = start_seed
+    while checked_rational_points < rational_points:
+        kin_q = sample_kinematics_rational(q_seed)
+        q_seed += 1
+        try:
+            expected_q = oracle_q_fn(kin_q)
+        except ZeroDivisionError:
+            continue
+
+        env_q = kin_q.to_primitives()
+        try:
+            actual_q = evaluate_slp_rational(slp, env_q)
+        except ZeroDivisionError as exc:
+            raise VerificationError(
+                f"[{tier_id}] Division by zero in Q-SLP at seed={q_seed - 1}"
+            ) from exc
+
+        if actual_q != expected_q:
+            raise VerificationError(
+                f"[{tier_id}] Exact Q oracle mismatch at seed={q_seed - 1}: "
+                f"expected {expected_q}, got {actual_q}"
+            )
+        checked_rational_points += 1
+
     metrics = compute_metrics(slp)
     return {
         "tier_id": tier_id,
         "status": "PASS",
         "checked_points": checked_points,
+        "checked_rational_points": checked_rational_points,
+        "num_primes": len(active_primes),
         **metrics.to_dict(),
     }
 
@@ -91,8 +147,10 @@ def verify_tier(
 def verify_submission(
     submission: Dict[str, Any],
     points_per_prime: int = DEFAULT_POINTS_PER_PRIME,
-    primes: Tuple[int, ...] = PRIMES,
+    primes: Tuple[int, ...] | None = None,
     start_seed: int = 0,
+    random_primes: int = DEFAULT_RANDOM_PRIMES,
+    rational_points: int = DEFAULT_RATIONAL_POINTS,
 ) -> Dict[str, Any]:
     """Verify all tiers in a submission dictionary."""
     if not isinstance(submission, dict):
@@ -109,6 +167,7 @@ def verify_submission(
     if missing:
         raise VerificationError(f"Missing tiers in submission: {missing}")
 
+    active_primes = _resolve_primes(primes, random_primes)
     results: Dict[str, Any] = {}
     total_mul_div = 0
     total_add_sub = 0
@@ -117,8 +176,10 @@ def verify_submission(
             tier_id,
             subs[tier_id],
             points_per_prime=points_per_prime,
-            primes=primes,
+            primes=active_primes,
             start_seed=start_seed,
+            random_primes=0,
+            rational_points=rational_points,
         )
         results[tier_id] = res
         total_mul_div += res["num_mul_div"]
@@ -152,31 +213,52 @@ def main(argv: List[str] | None = None) -> int:
         "--primes",
         type=str,
         default=None,
-        help="Optional comma-separated list of primes to verify modulo (default: 3 built-in primes)",
+        help="Optional comma-separated list of primes to verify modulo (default: 3 built-in primes + 2 fresh random 61-bit primes)",
+    )
+    parser.add_argument(
+        "--random-primes",
+        type=int,
+        default=DEFAULT_RANDOM_PRIMES,
+        help=f"Number of fresh random 61-bit primes when --primes is omitted (default: {DEFAULT_RANDOM_PRIMES})",
+    )
+    parser.add_argument(
+        "--rational-points",
+        type=int,
+        default=DEFAULT_RATIONAL_POINTS,
+        help=f"Exact Q (fractions.Fraction) points to verify (default: {DEFAULT_RATIONAL_POINTS})",
     )
     args = parser.parse_args(argv)
 
     primes = (
         tuple(int(p.strip()) for p in args.primes.split(",") if p.strip())
         if args.primes
-        else PRIMES
+        else None
     )
 
     try:
         data = json.loads(args.submission_path.read_text(encoding="utf-8"))
         report = verify_submission(
-            data, points_per_prime=args.points, primes=primes, start_seed=args.seed
+            data,
+            points_per_prime=args.points,
+            primes=primes,
+            start_seed=args.seed,
+            random_primes=args.random_primes,
+            rational_points=args.rational_points,
         )
     except (OSError, json.JSONDecodeError, VerificationError) as exc:
         print(f"FAIL: {exc}", file=sys.stderr)
         return 1
 
-    print(f"PASS ({report['benchmark_id']}) - total_mul_div={report['total_mul_div']}, total_add_sub={report['total_add_sub']}")
+    print(
+        f"PASS ({report['benchmark_id']}) - total_mul_div={report['total_mul_div']}, "
+        f"total_add_sub={report['total_add_sub']}"
+    )
     for tier_id, res in report["tiers"].items():
         print(
             f"  {tier_id}: mul_div={res['num_mul_div']}, "
             f"add_sub={res['num_add_sub']}, depth={res['circuit_depth']}, "
-            f"nodes={res['num_nodes']}, points={res['checked_points']}"
+            f"nodes={res['num_nodes']}, points={res['checked_points']}, "
+            f"q_points={res['checked_rational_points']}"
         )
     return 0
 

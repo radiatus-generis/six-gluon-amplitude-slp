@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from fractions import Fraction
 from typing import Any, Dict, List, Tuple
 
 from src.kinematics import PRIMITIVE_NAMES, mod_inv
 
 VALID_OPS = frozenset({"input", "const", "neg", "add", "sub", "mul", "div"})
 PRIMITIVE_SET = frozenset(PRIMITIVE_NAMES)
+MAX_CONST_ABS = 10**6
 
 
 class SLPValidationError(ValueError):
@@ -70,6 +72,10 @@ def validate_slp(slp: Dict[str, Any], expected_num_outputs: int | None = None) -
             if isinstance(val, bool) or not isinstance(val, int):
                 raise SLPValidationError(
                     f"Node {idx} const value must be an int, got {type(val).__name__}"
+                )
+            if abs(val) > MAX_CONST_ABS:
+                raise SLPValidationError(
+                    f"Node {idx} const value {val} exceeds |c| <= {MAX_CONST_ABS}"
                 )
         elif op == "neg":
             args = node.get("args")
@@ -175,4 +181,35 @@ def evaluate_slp(slp: Dict[str, Any], env: Dict[str, int], p: int) -> Tuple[int,
         elif op == "div":
             a, b = node["args"]
             vals[idx] = (vals[a] * mod_inv(vals[b], p)) % p
+    return tuple(vals[out_idx] for out_idx in slp["outputs"])
+
+
+def evaluate_slp_rational(
+    slp: Dict[str, Any], env: Dict[str, Fraction]
+) -> Tuple[Fraction, ...]:
+    """Evaluate a validated SLP over Q (exact fractions.Fraction) given primitive bracket values."""
+    nodes = slp["nodes"]
+    vals: List[Fraction] = [Fraction(0)] * len(nodes)
+    for idx, node in enumerate(nodes):
+        op = node["op"]
+        if op == "input":
+            vals[idx] = env[node["name"]]
+        elif op == "const":
+            vals[idx] = Fraction(node["value"])
+        elif op == "neg":
+            vals[idx] = -vals[node["args"][0]]
+        elif op == "add":
+            a, b = node["args"]
+            vals[idx] = vals[a] + vals[b]
+        elif op == "sub":
+            a, b = node["args"]
+            vals[idx] = vals[a] - vals[b]
+        elif op == "mul":
+            a, b = node["args"]
+            vals[idx] = vals[a] * vals[b]
+        elif op == "div":
+            a, b = node["args"]
+            if vals[b] == 0:
+                raise ZeroDivisionError("Division by zero in Q-SLP evaluation")
+            vals[idx] = vals[a] / vals[b]
     return tuple(vals[out_idx] for out_idx in slp["outputs"])

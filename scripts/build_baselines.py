@@ -256,13 +256,12 @@ def build_baselines() -> Dict[str, Any]:
     b2 = SLPBuilder()
     out2_123 = build_nmhv_123(b2)
     out2_124 = build_nmhv_124_permuted(b2, (1, 2, 3, 4, 5, 6))
-    out2_135 = build_nmhv_135(b2)
 
     return {
         "benchmark_id": BENCHMARK_ID,
         "submissions": {
             "tier1_nmhv_135": b1.build([out1]),
-            "tier2_nmhv_all_sectors": b2.build([out2_123, out2_124, out2_135]),
+            "tier2_nmhv_123_124": b2.build([out2_123, out2_124]),
         },
     }
 
@@ -297,21 +296,20 @@ def main() -> None:
                 },
             },
             {
-                "tier_id": "tier2_nmhv_all_sectors",
+                "tier_id": "tier2_nmhv_123_124",
                 "title": (
-                    "Joint Evaluation of All Three Dihedral-Inequivalent Six-Gluon NMHV Sectors "
-                    "({1,2,3}, {1,2,4}, {1,3,5})"
+                    "Joint Evaluation of the Remaining Two Dihedral-Inequivalent "
+                    "Six-Gluon NMHV Sectors ({1,2,3}, {1,2,4})"
                 ),
                 "helicities": [
                     [-1, -1, -1, 1, 1, 1],
                     [-1, -1, 1, -1, 1, 1],
-                    [-1, 1, -1, 1, -1, 1],
                 ],
-                "num_outputs": 3,
+                "num_outputs": 2,
                 "baseline_metrics": {
-                    "num_mul_div": report["tiers"]["tier2_nmhv_all_sectors"]["num_mul_div"],
-                    "num_add_sub": report["tiers"]["tier2_nmhv_all_sectors"]["num_add_sub"],
-                    "circuit_depth": report["tiers"]["tier2_nmhv_all_sectors"]["circuit_depth"],
+                    "num_mul_div": report["tiers"]["tier2_nmhv_123_124"]["num_mul_div"],
+                    "num_add_sub": report["tiers"]["tier2_nmhv_123_124"]["num_add_sub"],
+                    "circuit_depth": report["tiers"]["tier2_nmhv_123_124"]["circuit_depth"],
                 },
             },
         ],

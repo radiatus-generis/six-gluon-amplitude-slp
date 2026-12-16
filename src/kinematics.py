@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import hashlib
 import random
-from typing import Dict, List, Tuple
+import secrets
+from fractions import Fraction
+from typing import Dict, Iterable, List, Tuple
 
 PRIMES: Tuple[int, ...] = (
     (1 << 61) - 1,      # 2305843009213693951 (Mersenne prime M61)
@@ -161,3 +163,131 @@ def sample_kinematics(p: int, seed: int) -> SpinorKinematics:
         tl6_t = ((tl6[0] * inv_ang56) % p, (tl6[1] * inv_ang56) % p)
         kin = SpinorKinematics(lambdas, tilde_1_to_4 + [tl5_t, tl6_t], p)
         return kin
+
+
+def _is_prime_64(n: int) -> bool:
+    """Deterministic Miller-Rabin primality test for all 64-bit integers."""
+    if n < 2:
+        return False
+    bases = (2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37)
+    for b in bases:
+        if n == b:
+            return True
+        if n % b == 0:
+            return False
+    d = n - 1
+    s = 0
+    while d % 2 == 0:
+        d //= 2
+        s += 1
+    for a in bases:
+        if a >= n:
+            continue
+        x = pow(a, d, n)
+        if x == 1 or x == n - 1:
+            continue
+        for _ in range(s - 1):
+            x = pow(x, 2, n)
+            if x == n - 1:
+                break
+        else:
+            return False
+    return True
+
+
+def random_61bit_prime(exclude: Iterable[int] = ()) -> int:
+    """Sample a fresh cryptographic 61-bit prime using secrets (os.urandom)."""
+    excluded = set(exclude)
+    while True:
+        candidate = secrets.randbits(61) | (1 << 60) | 1
+        if candidate not in excluded and _is_prime_64(candidate):
+            return candidate
+
+
+def bracket_rational(
+    u: Tuple[Fraction, Fraction], v: Tuple[Fraction, Fraction]
+) -> Fraction:
+    """Compute exact 2-spinor antisymmetric contraction u^1 v^2 - u^2 v^1 over Q."""
+    return u[0] * v[1] - u[1] * v[0]
+
+
+class RationalSpinorKinematics:
+    """Massless 6-particle 4D spinor-helicity configuration over Q (fractions.Fraction)."""
+
+    def __init__(
+        self,
+        lambdas: List[Tuple[Fraction, Fraction]],
+        tilde_lambdas: List[Tuple[Fraction, Fraction]],
+    ) -> None:
+        if len(lambdas) != 6 or len(tilde_lambdas) != 6:
+            raise ValueError("Expected exactly 6 particles")
+        self.lambdas = lambdas
+        self.tilde_lambdas = tilde_lambdas
+
+    def ang(self, i: int, j: int) -> Fraction:
+        return bracket_rational(self.lambdas[i - 1], self.lambdas[j - 1])
+
+    def sq(self, i: int, j: int) -> Fraction:
+        return bracket_rational(self.tilde_lambdas[i - 1], self.tilde_lambdas[j - 1])
+
+    def s2(self, i: int, j: int) -> Fraction:
+        return self.ang(i, j) * self.sq(j, i)
+
+    def s3(self, i: int, j: int, k: int) -> Fraction:
+        return self.s2(i, j) + self.s2(j, k) + self.s2(i, k)
+
+    def bra_P_ket(self, i: int, subset: Tuple[int, ...], j: int) -> Fraction:
+        acc = Fraction(0)
+        for k in subset:
+            acc += self.ang(i, k) * self.sq(k, j)
+        return acc
+
+    def check_momentum_conservation(self) -> bool:
+        for alpha in (0, 1):
+            for dot_beta in (0, 1):
+                total = sum(
+                    self.lambdas[i][alpha] * self.tilde_lambdas[i][dot_beta]
+                    for i in range(6)
+                )
+                if total != 0:
+                    return False
+        return True
+
+    def to_primitives(self) -> Dict[str, Fraction]:
+        env: Dict[str, Fraction] = {}
+        for i in range(1, 6):
+            for j in range(i + 1, 7):
+                env[f"ang_{i}_{j}"] = self.ang(i, j)
+                env[f"sq_{i}_{j}"] = self.sq(i, j)
+        return env
+
+
+def sample_kinematics_rational(seed: int) -> RationalSpinorKinematics:
+    """Deterministically sample a generic 6-point massless kinematic point over Q."""
+    digest = hashlib.sha256(f"six-gluon-kinematics-Q:{seed}".encode("utf-8")).digest()
+    rng = random.Random(int.from_bytes(digest, "big"))
+
+    while True:
+        lambdas = [
+            (Fraction(rng.randint(-50, 50)), Fraction(rng.randint(-50, 50)))
+            for _ in range(6)
+        ]
+        ang56 = bracket_rational(lambdas[4], lambdas[5])
+        if ang56 == 0:
+            continue
+        tilde_1_to_4 = [
+            (Fraction(rng.randint(-50, 50)), Fraction(rng.randint(-50, 50)))
+            for _ in range(4)
+        ]
+        tl5 = [Fraction(0), Fraction(0)]
+        tl6 = [Fraction(0), Fraction(0)]
+        for i in range(4):
+            ang6i = bracket_rational(lambdas[5], lambdas[i])
+            ang5i = bracket_rational(lambdas[4], lambdas[i])
+            for db in (0, 1):
+                tl5[db] += ang6i * tilde_1_to_4[i][db]
+                tl6[db] -= ang5i * tilde_1_to_4[i][db]
+
+        tl5_t = (tl5[0] / ang56, tl5[1] / ang56)
+        tl6_t = (tl6[0] / ang56, tl6[1] / ang56)
+        return RationalSpinorKinematics(lambdas, tilde_1_to_4 + [tl5_t, tl6_t])

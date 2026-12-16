@@ -18,7 +18,7 @@ from src.oracle import (
     eval_nmhv_135,
     eval_tier1_mhv,
 )
-from src.slp import evaluate_slp
+from src.slp import MAX_CONST_ABS, evaluate_slp, evaluate_slp_rational
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -135,7 +135,7 @@ class TestVerifierAndSubmissions(unittest.TestCase):
         self.assertEqual(rep_chal["status"], "PASS")
 
         # Challenger must strictly improve mul_div on every tier
-        for tid in ("tier1_nmhv_135", "tier2_nmhv_all_sectors"):
+        for tid in ("tier1_nmhv_135", "tier2_nmhv_123_124"):
             self.assertLess(
                 rep_chal["tiers"][tid]["num_mul_div"],
                 rep_base["tiers"][tid]["num_mul_div"],
@@ -170,40 +170,20 @@ class TestVerifierAndSubmissions(unittest.TestCase):
                 self.assertEqual(nmhv135_cf, nmhv135_base)
                 self.assertEqual(nmhv135_cf, nmhv135_chal)
 
-                # Tier 2: Joint NMHV {1,2,3}, {1,2,4}, {1,3,5}
-                t2_cf = (eval_nmhv_123(kin), eval_nmhv_124(kin), nmhv135_cf)
+                # Tier 2: Joint NMHV {1,2,3}, {1,2,4} (strictly disjoint from tier1 {1,3,5})
+                t2_cf = (eval_nmhv_123(kin), eval_nmhv_124(kin))
                 t2_bcfw = (
                     eval_bcfw_general(kin.lambdas, kin.tilde_lambdas, (-1, -1, -1, 1, 1, 1), p),
                     eval_bcfw_general(kin.lambdas, kin.tilde_lambdas, (-1, -1, 1, -1, 1, 1), p),
-                    nmhv135_bcfw,
                 )
-                t2_base = tuple(evaluate_slp(baseline["submissions"]["tier2_nmhv_all_sectors"], env, p))
-                t2_chal = tuple(evaluate_slp(challenger["submissions"]["tier2_nmhv_all_sectors"], env, p))
+                t2_base = tuple(evaluate_slp(baseline["submissions"]["tier2_nmhv_123_124"], env, p))
+                t2_chal = tuple(evaluate_slp(challenger["submissions"]["tier2_nmhv_123_124"], env, p))
                 self.assertEqual(t2_cf, t2_bcfw)
                 self.assertEqual(t2_cf, t2_base)
                 self.assertEqual(t2_cf, t2_chal)
 
     def test_collinear_factorization_1_parallel_2(self) -> None:
         """Verify near-collinear (1 || 2) factorization over Q on baseline and challenger SLPs."""
-        def eval_slp_rational(slp: dict, env: dict[str, Fraction]) -> list[Fraction]:
-            vals: list[Fraction] = []
-            for node in slp["nodes"]:
-                op = node["op"]
-                if op == "input":
-                    vals.append(env[node["name"]])
-                elif op == "const":
-                    vals.append(Fraction(node["value"]))
-                elif op == "neg":
-                    vals.append(-vals[node["args"][0]])
-                elif op == "add":
-                    vals.append(vals[node["args"][0]] + vals[node["args"][1]])
-                elif op == "sub":
-                    vals.append(vals[node["args"][0]] - vals[node["args"][1]])
-                elif op == "mul":
-                    vals.append(vals[node["args"][0]] * vals[node["args"][1]])
-                elif op == "div":
-                    vals.append(vals[node["args"][0]] / vals[node["args"][1]])
-            return [vals[i] for i in slp["outputs"]]
 
         def br(u: tuple[Fraction, Fraction], v: tuple[Fraction, Fraction]) -> Fraction:
             return u[0] * v[1] - u[1] * v[0]
@@ -273,12 +253,12 @@ class TestVerifierAndSubmissions(unittest.TestCase):
         baseline = json.loads((ROOT / "baselines_submission.json").read_text(encoding="utf-8"))
         challenger = json.loads((ROOT / "challenger_submission.json").read_text(encoding="utf-8"))
 
-        t1_base = eval_slp_rational(baseline["submissions"]["tier1_nmhv_135"], env_q)
-        t1_chal = eval_slp_rational(challenger["submissions"]["tier1_nmhv_135"], env_q)
+        t1_base = evaluate_slp_rational(baseline["submissions"]["tier1_nmhv_135"], env_q)
+        t1_chal = evaluate_slp_rational(challenger["submissions"]["tier1_nmhv_135"], env_q)
         self.assertEqual(t1_base, t1_chal)
 
-        t2_base = eval_slp_rational(baseline["submissions"]["tier2_nmhv_all_sectors"], env_q)
-        t2_chal = eval_slp_rational(challenger["submissions"]["tier2_nmhv_all_sectors"], env_q)
+        t2_base = evaluate_slp_rational(baseline["submissions"]["tier2_nmhv_123_124"], env_q)
+        t2_chal = evaluate_slp_rational(challenger["submissions"]["tier2_nmhv_123_124"], env_q)
         self.assertEqual(t2_base, t2_chal)
         self.assertLess(abs(sq12 * t2_chal[0] - expected_residue), Fraction(1, 10**6))
 
@@ -320,10 +300,68 @@ class TestVerifierAndSubmissions(unittest.TestCase):
             verify_tier("tier1_nmhv_135", bad_div, points_per_prime=4)
 
         # 4. Wrong output count for tier2
-        bad_outs = copy.deepcopy(challenger["submissions"]["tier2_nmhv_all_sectors"])
-        bad_outs["outputs"] = bad_outs["outputs"][:2]
+        bad_outs = copy.deepcopy(challenger["submissions"]["tier2_nmhv_123_124"])
+        bad_outs["outputs"] = bad_outs["outputs"][:1]
         with self.assertRaises(VerificationError):
-            verify_tier("tier2_nmhv_all_sectors", bad_outs, points_per_prime=4)
+            verify_tier("tier2_nmhv_123_124", bad_outs, points_per_prime=4)
+
+        # 5. Constant exceeding MAX_CONST_ABS (|c| <= 1_000_000)
+        bad_const = copy.deepcopy(challenger["submissions"]["tier1_nmhv_135"])
+        c_idx = len(bad_const["nodes"])
+        bad_const["nodes"].append({"op": "const", "value": MAX_CONST_ABS + 1})
+        out_idx = bad_const["outputs"][0]
+        bad_const["nodes"].append({"op": "add", "args": [out_idx, c_idx]})
+        bad_const["outputs"] = [c_idx + 1]
+        with self.assertRaises(VerificationError):
+            verify_tier("tier1_nmhv_135", bad_const, points_per_prime=2)
+
+    def test_verifier_rejects_crt_crafted_non_q_slp(self) -> None:
+        """A CRT-crafted SLP tuned to the 3 hardcoded PRIMES (with |c| <= 10^6) must be rejected."""
+        challenger = json.loads((ROOT / "challenger_submission.json").read_text(encoding="utf-8"))
+        crt_slp = copy.deepcopy(challenger["submissions"]["tier1_nmhv_135"])
+        nodes = crt_slp["nodes"]
+        orig_out = crt_slp["outputs"][0]
+
+        def add_node(node: dict) -> int:
+            nodes.append(node)
+            return len(nodes) - 1
+
+        # Construct p1 * p2 * p3 using only constants <= 524288 <= MAX_CONST_ABS:
+        # p1 = 2^61 - 1 = 524288^3 * 16 - 1
+        c524288 = add_node({"op": "const", "value": 524288})
+        c16 = add_node({"op": "const", "value": 16})
+        c1 = add_node({"op": "const", "value": 1})
+        p1_a = add_node({"op": "mul", "args": [c524288, c524288]})
+        p1_b = add_node({"op": "mul", "args": [p1_a, c524288]})
+        p1_c = add_node({"op": "mul", "args": [p1_b, c16]})
+        p1 = add_node({"op": "sub", "args": [p1_c, c1]})
+
+        # p2 = 2^31 - 1 = 65536 * 32768 - 1, p3 = 2^31 - 19 = 65536 * 32768 - 19
+        c65536 = add_node({"op": "const", "value": 65536})
+        c32768 = add_node({"op": "const", "value": 32768})
+        c19 = add_node({"op": "const", "value": 19})
+        pow2_31 = add_node({"op": "mul", "args": [c65536, c32768]})
+        p2 = add_node({"op": "sub", "args": [pow2_31, c1]})
+        p3 = add_node({"op": "sub", "args": [pow2_31, c19]})
+
+        p12 = add_node({"op": "mul", "args": [p1, p2]})
+        p123 = add_node({"op": "mul", "args": [p12, p3]})
+        new_out = add_node({"op": "add", "args": [orig_out, p123]})
+        crt_slp["outputs"] = [new_out]
+
+        # Passes if restricted strictly to the 3 hardcoded PRIMES with no Q check
+        rep_hardcoded_only = verify_tier(
+            "tier1_nmhv_135", crt_slp, points_per_prime=4, primes=PRIMES, rational_points=0
+        )
+        self.assertEqual(rep_hardcoded_only["status"], "PASS")
+
+        # Rejected by default verify_tier (fresh random 61-bit primes + exact Q evaluation)
+        with self.assertRaises(VerificationError):
+            verify_tier("tier1_nmhv_135", crt_slp, points_per_prime=4)
+
+        # Also rejected by exact Q evaluation alone even if primes=PRIMES is passed
+        with self.assertRaises(VerificationError):
+            verify_tier("tier1_nmhv_135", crt_slp, points_per_prime=4, primes=PRIMES)
 
 
 if __name__ == "__main__":

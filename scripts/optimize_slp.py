@@ -658,8 +658,8 @@ def synthesize_r_invariant_tier1_135() -> Dict[str, Any]:
     return min(candidates, key=_score_key)
 
 
-def synthesize_r_invariant_tier2_all_sectors() -> Dict[str, Any]:
-    """Synthesize minimal-operation SLP for tier2_nmhv_all_sectors ({1,2,3}, {1,2,4}, {1,3,5})
+def synthesize_r_invariant_tier2_123_124() -> Dict[str, Any]:
+    """Synthesize minimal-operation SLP for tier2_nmhv_123_124 ({1,2,3}, {1,2,4})
     using the 6-point dual-conformal R-invariant basis {R_1, R_3, R_5} (where R_5(123) == 0),
     shared helicity-independent denominators D_1, D_3, D_5, shared 3-brackets, balanced
     product trees, and direct division (zero single-use reciprocals).
@@ -704,13 +704,7 @@ def synthesize_r_invariant_tier2_all_sectors() -> Dict[str, Any]:
     r5_124 = b.div(pow4(b.mul(ang(1, 2), sq(5, 6))), d5)
     a124 = b.neg(b.add(b.add(r1_124, r3_124), r5_124))
 
-    # Sector 3: A_6(1-, 2+, 3-, 4+, 5-, 6+) = -(R_1(135) + R_3(135) + R_5(135))
-    r1_135 = b.div(pow4(b.mul(ang(3, 5), sq(6, 2))), d1)
-    r3_135 = b.div(pow4(b.mul(ang(5, 1), sq(2, 4))), d3)
-    r5_135 = b.div(pow4(b.mul(ang(1, 3), sq(4, 6))), d5)
-    a135 = b.neg(b.add(b.add(r1_135, r3_135), r5_135))
-
-    return eliminate_reciprocals(_dce(b.nodes, [a123, a124, a135]))
+    return eliminate_reciprocals(_dce(b.nodes, [a123, a124]))
 
 
 def _score_key(slp: Dict[str, Any]) -> Tuple[int, int, int]:
@@ -722,8 +716,8 @@ def optimize_tier(tier_id: str, baseline_slp: Dict[str, Any]) -> Dict[str, Any]:
     candidates = [eliminate_reciprocals(optimize_slp_generic(baseline_slp))]
     if tier_id == "tier1_nmhv_135":
         candidates.append(synthesize_r_invariant_tier1_135())
-    elif tier_id == "tier2_nmhv_all_sectors":
-        r_slp = synthesize_r_invariant_tier2_all_sectors()
+    elif tier_id == "tier2_nmhv_123_124":
+        r_slp = synthesize_r_invariant_tier2_123_124()
         candidates.extend([r_slp, eliminate_reciprocals(optimize_slp_generic(r_slp))])
     return min(candidates, key=_score_key)
 
@@ -746,10 +740,6 @@ def main() -> None:
 
     instances_path = ROOT / "instances.json"
     if instances_path.exists():
-        targets = {
-            "tier1_nmhv_135": (37, 47),
-            "tier2_nmhv_all_sectors": (54, 68),
-        }
         inst = json.loads(instances_path.read_text(encoding="utf-8"))
         for tier in inst.get("tiers", []):
             tid = tier["tier_id"]
@@ -760,8 +750,8 @@ def main() -> None:
                     "num_add_sub": r["num_add_sub"],
                     "circuit_depth": r["circuit_depth"],
                 }
-            if tid in targets:
-                tier["target_mul_div"], tier["target_total"] = targets[tid]
+            tier.pop("target_mul_div", None)
+            tier.pop("target_total", None)
         instances_path.write_text(json.dumps(inst, indent=2) + "\n", encoding="utf-8")
 
     print("Generated and verified challenger_submission.json:")

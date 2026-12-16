@@ -5,8 +5,8 @@ A self-contained, deterministic Physics Commons benchmark package for **Minimal-
 ## 1. Physics & Mathematical Formulation
 
 ### Spinor-Helicity & Amplitude Conventions
-Both baseline and challenger specify a **single prime-independent rational Straight-Line Program (SLP) over $\mathbb{Q}$** using integer constants and generically nonzero intermediate denominators, verified modulo multiple primes $p$:
-- Default prime fields: $p_1 = 2^{61} - 1 = 2305843009213693951$, $p_2 = 2^{31} - 1 = 2147483647$, and $p_3 = 2^{31} - 19 = 2147483629$ (with optional `--primes` and `--seed` in `src/check.py`).
+Both baseline and challenger specify a **single prime-independent rational Straight-Line Program (SLP) over $\mathbb{Q}$** using integer constants bounded by $|c| \le 1{,}000{,}000$ (`MAX_CONST_ABS = 10**6`) and generically nonzero intermediate denominators, verified against both finite-field and exact rational oracles:
+- **Default verification (`src/check.py`)**: checks the 3 deterministic reference primes $p_1 = 2^{61} - 1 = 2305843009213693951$, $p_2 = 2^{31} - 1 = 2147483647$, and $p_3 = 2^{31} - 19 = 2147483629$, **plus** 2 fresh randomized 61-bit primes sampled via `secrets` (`os.urandom`), **plus** exact rational evaluation over $\mathbb{Q}$ via `fractions.Fraction` (closing any CRT / prime-tuned loophole). Optional `--primes`, `--random-primes`, `--rational-points`, and `--seed` flags are supported.
 - Massless 6-particle kinematics $\lambda_i^\alpha, \tilde{\lambda}_i^{\dot{\alpha}}$ satisfy exact momentum conservation $\sum_{i=1}^6 \lambda_i^\alpha \tilde{\lambda}_i^{\dot{\beta}} = 0$ by sampling $\lambda_1,\dots,\lambda_6$ and $\tilde{\lambda}_1,\dots,\tilde{\lambda}_4$ uniformly (requiring $\langle 5\,6\rangle \neq 0$) and solving for $\tilde{\lambda}_5, \tilde{\lambda}_6$.
 - Spinor brackets ($1 \le i < j \le 6$, named `ang_{i}_{j}` and `sq_{i}_{j}`):
   $$\langle i\,j\rangle = \lambda_i^1 \lambda_j^2 - \lambda_i^2 \lambda_j^1, \qquad [i\,j] = \tilde{\lambda}_i^1 \tilde{\lambda}_j^2 - \tilde{\lambda}_i^2 \tilde{\lambda}_j^1.$$
@@ -18,23 +18,32 @@ Both baseline and challenger specify a **single prime-independent rational Strai
   $$A_3^{\overline{\text{MHV}}} = -\frac{[i\,j]^4}{[1\,2][2\,3][3\,1]} = -\frac{[i\,j]^3}{[j\,k][k\,i]},$$
   with internal momentum continuation $|-P\rangle = -|P\rangle$, $|-P] = |P]$.
 
-### Non-Overlapping Benchmark Tiers (`instances.json`)
-1. **`tier1_nmhv_135`** — Single alternating NMHV helicity sector $\{1,3,5\}$ (testing $Z_3$-symmetric 3-term cancellation):
+### Strictly Disjoint Benchmark Tiers (`instances.json`)
+The two tiers partition the three dihedral-inequivalent 6-gluon NMHV helicity sectors without overlap, so their `Combined` sum counts each of the 3 sectors exactly once:
+1. **`tier1_nmhv_135`** — Single alternating NMHV helicity sector $\{1,3,5\}$ (`num_outputs = 1`, testing $Z_3$-symmetric 3-term cancellation):
    $$A_6(1^-, 2^+, 3^-, 4^+, 5^-, 6^+) = \frac{\langle 1\,3\rangle^4 [4\,6]^4}{s_{123}\langle 1\,2\rangle\langle 2\,3\rangle [4\,5][5\,6]\langle 1|2+3|4]\langle 3|1+2|6]} + \frac{\langle 3\,5\rangle^4 [6\,2]^4}{s_{345}\langle 3\,4\rangle\langle 4\,5\rangle [6\,1][1\,2]\langle 3|4+5|6]\langle 5|3+4|2]} + \frac{\langle 5\,1\rangle^4 [2\,4]^4}{s_{561}\langle 5\,6\rangle\langle 6\,1\rangle [2\,3][3\,4]\langle 5|6+1|2]\langle 1|5+6|4]}$$
 
-2. **`tier2_nmhv_all_sectors`** — Joint 3-output evaluation of **all three dihedral-inequivalent** 6-gluon NMHV helicity sectors $\{1,2,3\}$, $\{1,2,4\}$, and $\{1,3,5\}$ (without double-counting $\{1,2,3\}$ across tiers):
+2. **`tier2_nmhv_123_124`** — Joint 2-output evaluation of **only the remaining two** dihedral-inequivalent 6-gluon NMHV helicity sectors $\{1,2,3\}$ and $\{1,2,4\}$ (`num_outputs = 2`, strictly disjoint from `tier1_nmhv_135`):
    - Output 0: $A_6(1^-, 2^-, 3^-, 4^+, 5^+, 6^+)$ (2-term BCFW $[3,4\rangle$-shift)
    - Output 1: $A_6(1^-, 2^-, 3^+, 4^-, 5^+, 6^+)$ (3-term BCFW $[1,6\rangle$-shift)
-   - Output 2: $A_6(1^-, 2^+, 3^-, 4^+, 5^-, 6^+)$ ($Z_3$-symmetric 3-term form)
 
-## 2. SLP Schema & Cost Metrics
+## 2. Allowed $\mathbb{Q}$-SLP Opcodes & Cost Rules
 
-A submission JSON has `"benchmark_id": "six-gluon-amplitude-slp-v1"` and `"submissions"` mapping each tier ID to `{"nodes": [...], "outputs": [...]}`. Each node is a topological DAG instruction (`input`, `const` with integer literal, `neg`, `add`, `sub`, `mul`, `div`).
+A submission JSON has `"benchmark_id": "six-gluon-amplitude-slp-v1"` and `"submissions"` mapping each tier ID to `{"nodes": [...], "outputs": [...]}` in strict topological DAG order (`0 <= arg < node_idx`).
 
-Metrics computed by `src/slp.py` and verified by `src/check.py`:
-- **`num_mul_div`** *(primary cost)*: count of non-trivial `mul` (excluding multiplication by `0, 1, -1`) and non-trivial `div` (excluding division by `1, -1`).
-- **`num_add_sub`** *(secondary tie-breaker)*: count of `add` and `sub` instructions.
-- **`total`**: `num_mul_div + num_add_sub`.
+Only **7 opcodes** are allowed:
+1. `input`: `{"op": "input", "name": "<primitive>"}` — loads one of the 30 primitive spinor brackets (`ang_{i}_{j}`, `sq_{i}_{j}` for $1 \le i < j \le 6$). Cost: `0`.
+2. `const`: `{"op": "const", "value": c}` — integer constant $c \in \mathbb{Z}$ with $|c| \le 1{,}000{,}000$ (`MAX_CONST_ABS = 10**6`). Cost: `0`.
+3. `neg`: `{"op": "neg", "args": [a]}` — unary negation $-x_a$. Cost: `0`.
+4. `add`: `{"op": "add", "args": [a, b]}` — addition $x_a + x_b$. Cost: `+1` `add_sub`.
+5. `sub`: `{"op": "sub", "args": [a, b]}` — subtraction $x_a - x_b$. Cost: `+1` `add_sub`.
+6. `mul`: `{"op": "mul", "args": [a, b]}` — multiplication $x_a \cdot x_b$. Cost: `0` if either operand is a `const` node in `{0, 1, -1}` (trivial multiplication uncounted); otherwise `+1` `mul_div`.
+7. `div`: `{"op": "div", "args": [a, b]}` — division $x_a / x_b$ (must be nonzero on generic kinematic points). Cost: `0` if the divisor `b` is a `const` node in `{1, -1}` (trivial division uncounted); otherwise `+1` `mul_div`.
+
+Deterministic metrics computed by `src/slp.py` and verified by `src/check.py`:
+- **`mul_div`** (`num_mul_div`, *primary objective*): count of non-trivial `mul` and `div` instructions.
+- **`add_sub`** (`num_add_sub`): count of `add` and `sub` instructions.
+- **`total`**: `mul_div + add_sub` (total non-trivial arithmetic operations, *secondary tie-breaker*).
 - **`circuit_depth`**: longest path from any `input`/`const` to any output.
 
 ## 3. Baseline vs. Challenger Operation Counts
@@ -44,14 +53,17 @@ Metrics computed by `src/slp.py` and verified by `src/check.py`:
 | Tier | Baseline `mul/div` | Challenger `mul/div` | Baseline `add/sub` | Challenger `add/sub` | Baseline Total | Challenger Total | Baseline Depth | Challenger Depth |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
 | `tier1_nmhv_135` | 57 | **43** | 14 | **11** | 71 | **54** | 13 | **10** |
-| `tier2_nmhv_all_sectors` | 140 | **63** | 39 | **16** | 179 | **79** | 13 | **11** |
-| **Combined** | **197** | **106** | **53** | **27** | **250** | **133** | — | — |
+| `tier2_nmhv_123_124` | 83 | **51** | 25 | **14** | 108 | **65** | 13 | **11** |
+| **Combined** | **140** | **94** | **39** | **25** | **179** | **119** | — | — |
 
-### Open Question Targets (Strictly Below Tightened Challenger)
-Can an automated symbolic/DAG optimizer or physics-informed synthesis beat the tightened challenger by **at least 10–15%** on both `mul/div` and `total` operations (so trivial DAG rewrites cannot beat the benchmark)?
-- **`tier1_nmhv_135`**: $\le 37$ `mul/div` and $\le 47$ `total` operations (vs. challenger `43` / `54`).
-- **`tier2_nmhv_all_sectors`**: $\le 54$ `mul/div` and $\le 68$ `total` operations (vs. challenger `63` / `79`).
-- **Combined**: $\le 91$ `mul/div` and $\le 115$ `total` operations (vs. challenger `106` / `133`).
+### Open Question: Lexicographic Minimization & Lower-Bound Problem
+Under the **strict lexicographic ordering `(mul_div, total)`**—where `mul_div` (non-trivial `mul + div` count) is the primary objective and `total = add + sub + mul + div` (non-trivial operations) is the secondary tie-breaker—what is the minimum achievable `(mul_div, total)` over all valid $\mathbb{Q}$-SLPs using the 7 allowed opcodes (`input`, `const` with $|c| \le 10^6$, `neg`, `add`, `sub`, `mul`, `div`)?
+- **Current Challenger Upper Bounds:**
+  - `tier1_nmhv_135`: `(43, 54)` (vs. baseline `(57, 71)`).
+  - `tier2_nmhv_123_124`: `(51, 65)` (vs. baseline `(83, 108)`).
+  - **Combined (disjoint across all 3 NMHV sectors):** `(94, 119)` (vs. baseline `(140, 179)`).
+- **Positive Result:** A verified $\mathbb{Q}$-SLP passing `src/check.py` that achieves a strictly smaller lexicographic pair `(mul_div, total)` on `tier1_nmhv_135`, `tier2_nmhv_123_124`, or their disjoint combination.
+- **Negative Result:** A certified algebraic or arithmetic-circuit lower bound proving that no $\mathbb{Q}$-SLP over the 7 allowed opcodes (with exact momentum-conservation and Schouten relations on the 30 primitive spinor brackets) can achieve `(mul_div, total)` strictly below a stated bound on `tier1_nmhv_135`, `tier2_nmhv_123_124`, or their combination.
 
 ## 4. Related Work
 - **Gu & Krippendorf (`arXiv:2607.21629`)**: Automated symbolic/neural simplification of scattering amplitudes; our benchmark provides an exact multi-prime-verified $\mathbb{Q}$-SLP cost model for multi-sector 6-gluon NMHV evaluation.
@@ -80,5 +92,7 @@ OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1 python3 -m unittest d
 
 - **Code:** Licensed under the [Apache License, Version 2.0](LICENSE) (`Apache-2.0`).
 - **Benchmark text & documentation:** Licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
-- **Contributor:** `Demetrio Belenky | Independent researcher | radiatus-generis | proposer, checker-author, solver`
-- **Tools used:** Gemini 4 Hydrogen (via Google Antigravity CLI), Python, and C.
+- **Tools used:** Gemini 4 Hydrogen (Medium) via Google Antigravity CLI (agy) and Python.
+
+### Contributors
+`Demetrio Belenky | Independent researcher | radiatus-generis | proposer, checker-author, solver`
