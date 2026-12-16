@@ -52,16 +52,16 @@ Deterministic metrics computed by `src/slp.py` and verified by `src/check.py`:
 
 | Tier | Baseline `mul/div` | Challenger `mul/div` | Baseline `add/sub` | Challenger `add/sub` | Baseline Total | Challenger Total | Baseline Depth | Challenger Depth |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| `tier1_nmhv_135` | 57 | **43** | 14 | **11** | 71 | **54** | 13 | **10** |
-| `tier2_nmhv_123_124` | 83 | **51** | 25 | **14** | 108 | **65** | 13 | **11** |
-| **Combined** | **140** | **94** | **39** | **25** | **179** | **119** | — | — |
+| `tier1_nmhv_135` | 57 | **42** | 14 | **11** | 71 | **53** | 13 | **11** |
+| `tier2_nmhv_123_124` | 83 | **48** | 25 | **14** | 108 | **62** | 13 | **11** |
+| **Combined** | **140** | **90** | **39** | **25** | **179** | **115** | — | — |
 
 ### Open Question: Lexicographic Minimization & Lower-Bound Problem
 Under the **strict lexicographic ordering `(mul_div, total)`**—where `mul_div` (non-trivial `mul + div` count) is the primary objective and `total = add + sub + mul + div` (non-trivial operations) is the secondary tie-breaker—what is the minimum achievable `(mul_div, total)` over all valid $\mathbb{Q}$-SLPs using the 7 allowed opcodes (`input`, `const` with $|c| \le 10^6$, `neg`, `add`, `sub`, `mul`, `div`)?
 - **Current Challenger Upper Bounds:**
-  - `tier1_nmhv_135`: `(43, 54)` (vs. baseline `(57, 71)`).
-  - `tier2_nmhv_123_124`: `(51, 65)` (vs. baseline `(83, 108)`).
-  - **Combined (disjoint across all 3 NMHV sectors):** `(94, 119)` (vs. baseline `(140, 179)`).
+  - `tier1_nmhv_135`: `(42, 53)` (vs. baseline `(57, 71)`).
+  - `tier2_nmhv_123_124`: `(48, 62)` (vs. baseline `(83, 108)`).
+  - **Combined (disjoint across all 3 NMHV sectors):** `(90, 115)` (vs. baseline `(140, 179)`).
 - **Positive Result:** A verified $\mathbb{Q}$-SLP passing `src/check.py` that achieves a strictly smaller lexicographic pair `(mul_div, total)` on `tier1_nmhv_135`, `tier2_nmhv_123_124`, or their disjoint combination.
 - **Negative Result:** A certified algebraic or arithmetic-circuit lower bound proving that no $\mathbb{Q}$-SLP over the 7 allowed opcodes (with exact momentum-conservation and Schouten relations on the 30 primitive spinor brackets) can achieve `(mul_div, total)` strictly below a stated bound on `tier1_nmhv_135`, `tier2_nmhv_123_124`, or their combination.
 

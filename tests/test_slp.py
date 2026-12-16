@@ -141,6 +141,16 @@ class TestVerifierAndSubmissions(unittest.TestCase):
                 rep_base["tiers"][tid]["num_mul_div"],
             )
 
+        # Verify exact reference challenger bounds (mul_div, total)
+        t1 = rep_chal["tiers"]["tier1_nmhv_135"]
+        t2 = rep_chal["tiers"]["tier2_nmhv_123_124"]
+        self.assertEqual((t1["num_mul_div"], t1["num_mul_div"] + t1["num_add_sub"]), (42, 53))
+        self.assertEqual((t2["num_mul_div"], t2["num_mul_div"] + t2["num_add_sub"]), (48, 62))
+        self.assertEqual(
+            (rep_chal["total_mul_div"], rep_chal["total_mul_div"] + rep_chal["total_add_sub"]),
+            (90, 115),
+        )
+
         # Fresh withheld-seed and multi-prime checks (prime-independent Q-SLP)
         extra_primes = (1000000007, 998244353)
         for seed in (10000, 424242):

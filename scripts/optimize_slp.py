@@ -620,13 +620,15 @@ def _build_tier1_135_slp(
         g = sh.prod([b_1_23_4, b_3_12_6, b_5_34_2])
         out = b.div(b.add(b.add(t1, t2), t3), g)
     else:
-        d1 = sh.prod([d1_core, b_1_23_4, b_3_12_6])
-        d2 = sh.prod([d2_core, b.neg(b_3_12_6), b_5_34_2])
+        # Factor b_3_12_6 pairwise out of (t1 + t2)
+        d1_no_3126 = b.mul(d1_core, b_1_23_4)
+        d2_no_3126 = b.mul(d2_core, b_5_34_2)
         d3 = sh.prod([d3_core, b.neg(b_5_34_2), b.neg(b_1_23_4)])
-        t1 = b.div(n1, d1)
-        t2 = b.div(n2, d2)
+        t1_inner = b.div(n1, d1_no_3126)
+        t2_inner = b.div(n2, b.neg(d2_no_3126))
+        t12 = b.div(b.add(t1_inner, t2_inner), b_3_12_6)
         t3 = b.div(n3, d3)
-        out = b.add(b.add(t1, t2), t3)
+        out = b.add(t12, t3)
 
     return eliminate_reciprocals(_dce(b.nodes, [out]))
 
@@ -684,14 +686,13 @@ def synthesize_r_invariant_tier2_123_124() -> Dict[str, Any]:
     # Shared helicity-independent denominators with balanced product trees & direct division
     d1_core = prod([s3(3, 4, 5), sq(1, 2), sq(1, 6), ang(3, 4), ang(4, 5)])
     d1_no_3126 = b.mul(d1_core, b_5_34_2)
-    d1 = b.mul(d1_no_3126, b.neg(b_3_12_6))
 
     d3_core = prod([s3(5, 6, 1), sq(3, 4), sq(3, 2), ang(5, 6), ang(6, 1)])
     d3_no_1234 = b.mul(d3_core, b.neg(b_5_34_2))
     d3 = b.mul(d3_no_1234, b.neg(b_1_23_4))
 
-    d5_core = prod([s3(1, 2, 3), sq(5, 6), sq(5, 4), ang(2, 3), ang(1, 2)])
-    d5 = prod([d5_core, b_3_12_6, b_1_23_4])
+    # Cancel <12>[56] in R_5(124) and factor b_3_12_6 pairwise between R_1(124) and R_5(124)
+    d5_no_12_56_3126 = prod([s3(1, 2, 3), sq(5, 4), ang(2, 3), b_1_23_4])
 
     # Sector 1: A_6(1-, 2-, 3-, 4+, 5+, 6+) = -(R_1(123) + R_3(123))
     r1_123 = b.div(pow3(b.neg(b_3_12_6)), d1_no_3126)
@@ -699,10 +700,11 @@ def synthesize_r_invariant_tier2_123_124() -> Dict[str, Any]:
     a123 = b.neg(b.add(r1_123, r3_123))
 
     # Sector 2: A_6(1-, 2-, 3+, 4-, 5+, 6+) = -(R_1(124) + R_3(124) + R_5(124))
-    r1_124 = b.div(pow4(bpk(4, (1, 2), 6)), d1)
+    r1_124_inner = b.div(pow4(bpk(4, (1, 2), 6)), b.neg(d1_no_3126))
     r3_124 = b.div(pow4(bpk(1, (5, 6), 3)), d3)
-    r5_124 = b.div(pow4(b.mul(ang(1, 2), sq(5, 6))), d5)
-    a124 = b.neg(b.add(b.add(r1_124, r3_124), r5_124))
+    r5_124_inner = b.div(pow3(b.mul(ang(1, 2), sq(5, 6))), d5_no_12_56_3126)
+    r15_124 = b.div(b.add(r1_124_inner, r5_124_inner), b_3_12_6)
+    a124 = b.neg(b.add(r15_124, r3_124))
 
     return eliminate_reciprocals(_dce(b.nodes, [a123, a124]))
 

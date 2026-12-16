@@ -60,9 +60,9 @@
         "circuit_depth": 13
       },
       "challenger_metrics": {
-        "num_mul_div": 43,
+        "num_mul_div": 42,
         "num_add_sub": 11,
-        "circuit_depth": 10
+        "circuit_depth": 11
       }
     },
     {
@@ -93,7 +93,7 @@
         "circuit_depth": 13
       },
       "challenger_metrics": {
-        "num_mul_div": 51,
+        "num_mul_div": 48,
         "num_add_sub": 14,
         "circuit_depth": 11
       }
